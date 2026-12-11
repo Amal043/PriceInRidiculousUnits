@@ -51,7 +51,7 @@ export function SkinSwitcher({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.95 }}
               transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-              className="absolute right-0 mt-2 w-72 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-lg p-3.5 z-50 space-y-2.5"
+              className="fixed left-3 right-3 top-20 sm:top-auto sm:left-auto sm:absolute sm:right-0 sm:mt-2 sm:w-72 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-lg p-3.5 z-50 space-y-2.5"
             >
               <div className="flex items-center justify-between border-b-2 border-zinc-200 pb-2">
                 <span className="text-xs font-black uppercase tracking-wider text-[#18181B]">

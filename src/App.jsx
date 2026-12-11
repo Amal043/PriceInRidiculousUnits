@@ -841,7 +841,7 @@ export default function App() {
         className="h-2.5 w-full border-b-2 border-[#18181B] shrink-0"
       />
 
-      <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-24">
+      <div className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-8 pb-28 sm:pb-24">
         {/* Header */}
         <header className="flex flex-wrap items-center justify-between gap-3 pb-5 sm:pb-6 border-b-2 border-[#18181B]">
           <div className="flex items-center gap-3 min-w-0">
@@ -917,7 +917,7 @@ export default function App() {
                       initial={{ opacity: 0, y: 6, scale: 0.95 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                      className="absolute right-0 mt-2 w-48 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal p-3 z-50"
+                      className="fixed left-4 right-4 top-20 sm:top-auto sm:left-auto sm:absolute sm:right-0 sm:mt-2 sm:w-48 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal p-3 z-50"
                     >
                       <p className="text-[11px] font-bold text-zinc-600 mb-2">
                         Total impulse money rescued across Battle &amp; Arcade modes.
@@ -1109,32 +1109,34 @@ export default function App() {
 
               {/* Chunky Center-Aligned Price Input */}
               <div
-                className={`relative flex items-center justify-center bg-white border-2 border-[#18181B] rounded-2xl shadow-brutal px-4 sm:px-5 py-3.5 sm:py-5 transition-transform ${
+                className={`relative flex flex-col items-center justify-center bg-white border-2 border-[#18181B] rounded-2xl shadow-brutal px-4 sm:px-5 py-3.5 sm:py-5 transition-transform ${
                   isSpinning ? 'animate-pulse' : 'focus-within:-translate-y-0.5'
                 }`}
               >
-                <span className="text-3xl sm:text-5xl font-extrabold text-[#18181B] mr-2 select-none">
-                  {currencySymbol}
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={
-                    activeEasterEgg?.key === 'crypto'
-                      ? Math.round(displayedNumericPrice).toString()
-                      : priceInput
-                  }
-                  onChange={(e) => {
-                    setPriceInput(e.target.value);
-                    setActiveChipId(null);
-                  }}
-                  placeholder="4500"
-                  aria-label="Purchase price"
-                  className="w-full max-w-[260px] text-center text-4xl sm:text-6xl font-extrabold tracking-tight text-[#18181B] placeholder:text-zinc-300 bg-transparent focus:outline-none"
-                />
+                <div className="flex items-center justify-center w-full">
+                  <span className="text-3xl sm:text-5xl font-extrabold text-[#18181B] mr-2 select-none">
+                    {currencySymbol}
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={
+                      activeEasterEgg?.key === 'crypto'
+                        ? Math.round(displayedNumericPrice).toString()
+                        : priceInput
+                    }
+                    onChange={(e) => {
+                      setPriceInput(e.target.value);
+                      setActiveChipId(null);
+                    }}
+                    placeholder="4500"
+                    aria-label="Purchase price"
+                    className="w-full max-w-[260px] text-center text-4xl sm:text-6xl font-extrabold tracking-tight text-[#18181B] placeholder:text-zinc-300 bg-transparent focus:outline-none"
+                  />
+                </div>
                 {activeEasterEgg?.key === 'crypto' && (
-                  <span className="ml-2 px-2.5 py-1 rounded-full bg-[#FACC15] border-2 border-[#18181B] text-[10px] font-black shrink-0 animate-pulse">
+                  <span className="mt-2 px-2.5 py-0.5 rounded-full bg-[#FACC15] border-2 border-[#18181B] text-[10px] font-black animate-pulse">
                     📉 LIVE VOLATILITY MODE
                   </span>
                 )}

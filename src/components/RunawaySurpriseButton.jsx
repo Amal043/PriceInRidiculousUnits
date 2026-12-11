@@ -20,7 +20,8 @@ const STAGE_LABELS = {
 
 function getSafeRandomPos(prevPos, preferFarCorner = false) {
   if (typeof window === 'undefined') return { x: 100, y: 100 };
-  const maxX = Math.max(EDGE_PADDING, window.innerWidth - BTN_EST_WIDTH - EDGE_PADDING);
+  const btnW = Math.min(BTN_EST_WIDTH, window.innerWidth - EDGE_PADDING * 2);
+  const maxX = Math.max(EDGE_PADDING, window.innerWidth - btnW - EDGE_PADDING);
   const maxY = Math.max(EDGE_PADDING, window.innerHeight - BTN_EST_HEIGHT - EDGE_PADDING);
 
   if (preferFarCorner) {
@@ -229,14 +230,14 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
 
   return (
     <>
-      {/* Live Speedrun Timer HUD during Boss Fight */}
+      {/* Live Speedrun Timer HUD during Boss Fight (positioned above WalletMascot) */}
       <AnimatePresence>
         {chaosMode && stage > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed bottom-4 left-4 sm:bottom-7 sm:left-7 z-40 px-3.5 py-2 rounded-2xl bg-[#18181B] text-white border-2 border-[#18181B] shadow-brutal font-mono text-xs sm:text-sm font-extrabold flex items-center gap-2.5"
+            className="fixed bottom-24 left-4 sm:bottom-28 sm:left-7 z-40 px-3.5 py-2 rounded-2xl bg-[#18181B] text-white border-2 border-[#18181B] shadow-brutal font-mono text-xs sm:text-sm font-extrabold flex items-center gap-2.5"
           >
             <span>⏱️ {(liveMs / 1000).toFixed(2)}s</span>
             <span className="text-zinc-400">|</span>

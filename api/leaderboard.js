@@ -41,7 +41,12 @@ export default async function handler(req, res) {
       }
 
       const { timeSeconds, badge } = req.body || {};
-      if (typeof timeSeconds !== 'number' || timeSeconds <= 0 || timeSeconds > 600) {
+      if (
+        typeof timeSeconds !== 'number' ||
+        !Number.isFinite(timeSeconds) ||
+        timeSeconds <= 0.5 ||
+        timeSeconds > 600
+      ) {
         return res.status(400).json({ error: 'Invalid speedrun time.' });
       }
 

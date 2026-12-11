@@ -14,12 +14,13 @@ export default async function handler(req, res) {
     if (cleanName.length < 2 || cleanName.length > 24) {
       return res.status(400).json({ error: 'Username must be 2–24 characters.' });
     }
-    if (typeof password !== 'string' || password.length < 4) {
-      return res.status(400).json({ error: 'Password must be at least 4 characters.' });
+    if (typeof password !== 'string' || password.length < 4 || password.length > 128) {
+      return res.status(400).json({ error: 'Password must be 4–128 characters.' });
     }
 
     const db = await getDb();
     const users = db.collection('users');
+    await users.createIndex({ usernameLower: 1 }, { unique: true });
     const usernameLower = cleanName.toLowerCase();
 
     const existing = await users.findOne({ usernameLower });
@@ -33,7 +34,7 @@ export default async function handler(req, res) {
       id: userId,
       username: cleanName,
       usernameLower,
-      avatar: typeof avatar === 'string' && avatar.trim() ? avatar.trim() : '😎',
+      avatar: typeof avatar === 'string' && avatar.trim() ? avatar.trim().slice(0, 8) : '😎',
       passwordHash,
       createdAt: new Date(),
     };

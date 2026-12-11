@@ -11,7 +11,9 @@ export async function getDb() {
   }
 
   if (!cachedPromise) {
-    const client = new MongoClient(uri);
+    const client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 5000,
+    });
     cachedPromise = client.connect();
     globalThis._mongoClientPromise = cachedPromise;
   }
