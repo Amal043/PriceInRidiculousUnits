@@ -16,6 +16,43 @@ export default async function handler(req, res) {
     const scoresCol = db.collection('scores');
 
     if (req.method === 'GET') {
+      const url = new URL(req.url, 'http://localhost');
+      const type = url.searchParams.get('type');
+
+      if (type === 'city' || type === 'college') {
+        const groupField = type === 'city' ? '$city' : '$college';
+        const feedCol = db.collection('impulse_feed');
+        const rankings = await feedCol
+          .aggregate([
+            {
+              $match: {
+                action: 'resisted',
+                [type]: { $exists: true, $nin: ['', null] },
+              },
+            },
+            {
+              $group: {
+                _id: groupField,
+                totalSaved: { $sum: '$priceInINR' },
+                resistsCount: { $sum: 1 },
+              },
+            },
+            { $sort: { totalSaved: -1 } },
+            { $limit: 10 },
+            {
+              $project: {
+                _id: 0,
+                name: '$_id',
+                totalSaved: 1,
+                resistsCount: 1,
+              },
+            },
+          ])
+          .toArray();
+
+        return res.status(200).json({ rankings, type });
+      }
+
       const board = await getSortedBoard(scoresCol);
       return res.status(200).json({ board });
     }

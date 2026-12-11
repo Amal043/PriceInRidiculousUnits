@@ -22,6 +22,10 @@ export async function getDb() {
   return client.db(DB_NAME);
 }
 
+export async function connectToDatabase() {
+  return getDb();
+}
+
 export function classifyServerError(err) {
   const msg = String(err?.message || '');
   if (msg.includes('MISSING_ENV:MONGODB_URI')) {
