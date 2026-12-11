@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Moon, ShieldAlert } from 'lucide-react';
 
-export function DangerZoneBanner({ isActive, priceInInr, onDisableTest }) {
+export function DangerZoneBanner({ isActive, priceInInr, istTimeLabel, onDisableTest }) {
   const [lockSeconds, setLockSeconds] = useState(10);
 
   useEffect(() => {
@@ -34,8 +34,13 @@ export function DangerZoneBanner({ isActive, priceInInr, onDisableTest }) {
           <div className="text-xs sm:text-sm font-black tracking-tight flex items-center gap-1.5 flex-wrap">
             <span>🌙 2 AM IMPULSE DANGER ZONE</span>
             <span className="px-2 py-0.5 rounded-full bg-[#18181B] text-amber-300 text-[10px]">
-              2× GUILT ACTIVE
+              +12 GUILT ACTIVE
             </span>
+            {istTimeLabel && (
+              <span className="px-2 py-0.5 rounded-full bg-white text-[#18181B] text-[10px] font-mono">
+                {istTimeLabel} IST
+              </span>
+            )}
           </div>
           <p className="text-[11px] sm:text-xs font-bold text-rose-100">
             Nothing good is ever bought after midnight. Breathe &amp; reconsider!

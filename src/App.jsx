@@ -25,6 +25,7 @@ import { EconomyTicker } from './components/EconomyTicker';
 import { GravityMeltdown } from './components/GravityMeltdown';
 import { GuiltMeter } from './components/GuiltMeter';
 import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
+import { IstClockBadge } from './components/IstClockBadge';
 import { KidneyRateBadge } from './components/KidneyRateBadge';
 import { LifeCostConverter } from './components/LifeCostConverter';
 import { RunawaySurpriseButton } from './components/RunawaySurpriseButton';
@@ -113,6 +114,7 @@ const WelcomeGuideModal = lazy(() =>
 import { INR_PER_USD, MODES, QUICK_CHIPS, SECRET_MODE, SURPRISE_PRESETS } from './data/units';
 import { getSavedUserLocation, hasSavedUserLocation } from './utils/communityApi';
 import { canClaimTodayLoot, consumeArcadeBoost, loadDailyLootState } from './utils/dailyLoot';
+import { getIstSnapshot } from './utils/istTime';
 import { getCurrentUser } from './utils/leaderboard';
 import { ACHIEVEMENT_BADGES, getStreakState, recordResistAction } from './utils/streak';
 import { extractProductFromUrl } from './utils/urlParser';
@@ -337,16 +339,21 @@ export default function App() {
   const [showPaydayModal, setShowPaydayModal] = useState(false);
   const autoBreakupTriggeredRef = useRef(false);
 
-  // Economy Ticker, 2 AM Danger Zone, Live Group Poll
-  const [testDangerZone, setTestDangerZone] = useState(false);
+  // Economy Ticker, Live IST Clock, 2 AM Danger Zone, Live Group Poll
+  const [istSnapshot, setIstSnapshot] = useState(() => getIstSnapshot());
+  const [dangerZoneOverride, setDangerZoneOverride] = useState(null); // null = auto IST (11 PM - 4 AM)
   const [showPollModal, setShowPollModal] = useState(Boolean(initial.pollId));
   const [initialPollId, setInitialPollId] = useState(initial.pollId || null);
 
-  const isNaturalNightDanger = useMemo(() => {
-    const hr = new Date().getHours();
-    return hr >= 23 || hr < 4;
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setIstSnapshot(getIstSnapshot());
+    }, 1000);
+    return () => clearInterval(timer);
   }, []);
-  const isDangerZoneActive = isNaturalNightDanger || testDangerZone;
+
+  const isDangerZoneActive =
+    dangerZoneOverride !== null ? dangerZoneOverride : istSnapshot.isNightDangerWindow;
 
   const [customUnits, setCustomUnits] = useState(() => {
     try {
@@ -1003,6 +1010,7 @@ export default function App() {
         totalSavedInr={totalSavedInr}
         itemName={itemName}
         accent={activeMode.accent}
+        istTimeLabel={istSnapshot.formatted12}
       />
 
       {/* Subtle Neo-Brutalist top accent bar */}
@@ -1137,11 +1145,11 @@ export default function App() {
               type="button"
               onClick={() => {
                 playPop();
-                setTestDangerZone((d) => !d);
+                setDangerZoneOverride(!isDangerZoneActive);
               }}
               whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
               whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              title="Toggle 2 AM Danger Zone Mode (auto-active 11 PM - 4 AM)"
+              title="Toggle 2 AM Danger Zone Mode (auto-active 11 PM - 4 AM IST)"
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold cursor-pointer ${
                 isDangerZoneActive ? 'bg-rose-500 text-white' : 'bg-white text-[#18181B]'
               }`}
@@ -1287,6 +1295,13 @@ export default function App() {
                 $ USD
               </span>
             </motion.button>
+
+            {/* Animated Live IST Clock (Top Right) */}
+            <IstClockBadge
+              istSnapshot={istSnapshot}
+              accent={activeMode.accent}
+              isDangerZoneActive={isDangerZoneActive}
+            />
           </div>
         </header>
 
@@ -1296,7 +1311,11 @@ export default function App() {
             <DangerZoneBanner
               isActive={isDangerZoneActive}
               priceInInr={priceInInr}
-              onDisableTest={testDangerZone ? () => setTestDangerZone(false) : null}
+              istTimeLabel={istSnapshot.formatted12}
+              onDisableTest={() => {
+                playPop();
+                setDangerZoneOverride(false);
+              }}
             />
           )}
         </AnimatePresence>

@@ -1,3 +1,5 @@
+import { getIstDateKey, getIstYesterdayDateKey } from './istTime';
+
 export const LOOT_STORAGE_KEY = 'worthit_daily_loot_v1';
 
 export const WALLET_HATS = [
@@ -10,13 +12,11 @@ export const WALLET_HATS = [
 const VALID_HAT_IDS = new Set(WALLET_HATS.map((h) => h.id));
 
 export function getTodayDateKey() {
-  return new Date().toISOString().slice(0, 10);
+  return getIstDateKey();
 }
 
 function getYesterdayDateKey() {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
+  return getIstYesterdayDateKey();
 }
 
 const DEFAULT_STATE = {

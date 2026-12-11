@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function EconomyTicker({ priceInInr, totalSavedInr, itemName, accent }) {
+export function EconomyTicker({ priceInInr, totalSavedInr, itemName, accent, istTimeLabel }) {
   const selfControlDrop =
     priceInInr <= 0 ? '+100.0%' : `-${Math.min(99.9, (priceInInr / 50000) * 100).toFixed(1)}%`;
   const momDisappointment =
@@ -48,7 +48,7 @@ export function EconomyTicker({ priceInInr, totalSavedInr, itemName, accent }) {
         style={{ backgroundColor: accent }}
         className="px-2 py-0.5 rounded text-[10px] font-black text-[#18181B] uppercase tracking-wider"
       >
-        WORTHIT EXCHANGE
+        WORTHIT EXCHANGE • {istTimeLabel ? `${istTimeLabel} IST` : 'LIVE IST'}
       </span>
       {items.map((it, idx) => (
         <span key={`${prefix}-${idx}`} className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold">

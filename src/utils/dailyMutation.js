@@ -1,3 +1,5 @@
+import { getIstDateKey } from './istTime';
+
 export const DAILY_MUTATIONS = [
   {
     id: 'TINY',
@@ -59,7 +61,7 @@ export const DAILY_MUTATIONS = [
 export const VALID_MUTATION_IDS = new Set(DAILY_MUTATIONS.map((m) => m.id));
 
 export function getTodayBossMutation() {
-  const dateKey = new Date().toISOString().slice(0, 10);
+  const dateKey = getIstDateKey();
   let hash = 0;
   for (let i = 0; i < dateKey.length; i++) {
     hash = (hash * 31 + dateKey.charCodeAt(i)) % 100000;

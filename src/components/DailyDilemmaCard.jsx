@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, CheckCircle2 } from 'lucide-react';
+import { getIstDateKey } from '../utils/istTime';
 import { playBoing, playPop, playVictory } from '../utils/sound';
 
 const DAILY_DILEMMA_KEY = 'worthit_daily_dilemma_v1';
@@ -105,7 +106,7 @@ const SCENARIOS = [
 ];
 
 function getTodayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return getIstDateKey();
 }
 
 function getTodayScenario() {
