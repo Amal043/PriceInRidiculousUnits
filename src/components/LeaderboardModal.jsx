@@ -1,0 +1,323 @@
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { LogOut, Trophy, UserPlus, LogIn, X } from 'lucide-react';
+import {
+  getLeaderboard,
+  loginUser,
+  logoutUser,
+  registerUser,
+  submitScore,
+} from '../utils/leaderboard';
+import { playPop, playVictory } from '../utils/sound';
+
+const AVATAR_CHOICES = ['😎', '⚡', '🥟', '☕', '💪', '🩴', '🤡', '🦊', '🚀', '💸'];
+
+export function LeaderboardModal({
+  accent,
+  currentUser,
+  pendingScore, // { timeSeconds, badge } or null
+  onUserChange,
+  onClearPendingScore,
+  onClose,
+}) {
+  const [authTab, setAuthTab] = useState('register'); // 'register' | 'login'
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [avatar, setAvatar] = useState('😎');
+  const [error, setError] = useState('');
+  const [board, setBoard] = useState(() => getLeaderboard());
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  // If already logged in and has a pending score, submit immediately
+  useEffect(() => {
+    if (currentUser && pendingScore) {
+      const updated = submitScore(currentUser, pendingScore.timeSeconds, pendingScore.badge);
+      setBoard(updated);
+      onClearPendingScore?.();
+    }
+  }, [currentUser, pendingScore, onClearPendingScore]);
+
+  const handleAuthSubmit = (e) => {
+    e.preventDefault();
+    const res =
+      authTab === 'register'
+        ? registerUser({ username, password, avatar })
+        : loginUser({ username, password });
+
+    if (res.error) {
+      setError(res.error);
+      return;
+    }
+
+    playVictory();
+    onUserChange(res.user);
+
+    if (pendingScore) {
+      const updated = submitScore(res.user, pendingScore.timeSeconds, pendingScore.badge);
+      setBoard(updated);
+      onClearPendingScore?.();
+    } else {
+      setBoard(getLeaderboard());
+    }
+  };
+
+  const handleLogout = () => {
+    playPop();
+    logoutUser();
+    onUserChange(null);
+  };
+
+  const userRankIdx = currentUser
+    ? board.findIndex((r) => r.id === currentUser.id || r.username === currentUser.username)
+    : -1;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    >
+      <motion.div
+        initial={{ scale: 0.9, y: 24, opacity: 0 }}
+        animate={{ scale: 1, y: 0, opacity: 1 }}
+        exit={{ scale: 0.92, y: 20, opacity: 0 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg bg-[#FAFAFA] border-2 border-[#18181B] rounded-3xl shadow-brutal-lg overflow-hidden my-auto max-h-[92vh] flex flex-col"
+      >
+        {/* Header */}
+        <div
+          style={{ backgroundColor: accent }}
+          className="px-5 py-3.5 border-b-2 border-[#18181B] flex items-center justify-between gap-2 shrink-0"
+        >
+          <div className="flex items-center gap-2">
+            <Trophy className="w-5 h-5 stroke-[2.5] text-[#18181B]" />
+            <h3 className="text-base sm:text-lg font-extrabold text-[#18181B]">
+              {currentUser ? 'Speedrun Leaderboard' : 'Join the Speedrun Board'}
+            </h3>
+          </div>
+          <div className="flex items-center gap-2">
+            {currentUser && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Log out"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold hover:bg-rose-50"
+              >
+                <LogOut className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Log Out</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close leaderboard"
+              className="w-8 h-8 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center hover:bg-zinc-100"
+            >
+              <X className="w-4 h-4 stroke-[2.5]" />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="p-4 sm:p-5 overflow-y-auto">
+          {!currentUser ? (
+            /* Login / Register Gate */
+            <div className="space-y-4">
+              {pendingScore && (
+                <div
+                  style={{ backgroundColor: accent }}
+                  className="rounded-2xl border-2 border-[#18181B] p-3.5 text-center shadow-brutal-sm"
+                >
+                  <div className="text-xs font-extrabold uppercase tracking-wider">
+                    Your Run Ready to Submit
+                  </div>
+                  <div className="text-2xl font-black mt-0.5">
+                    ⏱️ {pendingScore.timeSeconds.toFixed(2)}s
+                  </div>
+                  <div className="text-xs font-bold mt-0.5">{pendingScore.badge}</div>
+                </div>
+              )}
+
+              {/* Tabs */}
+              <div className="flex p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setAuthTab('register');
+                    setError('');
+                  }}
+                  className={`flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+                    authTab === 'register' ? 'bg-[#18181B] text-white' : 'text-[#18181B]'
+                  }`}
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>Register</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setAuthTab('login');
+                    setError('');
+                  }}
+                  className={`flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+                    authTab === 'login' ? 'bg-[#18181B] text-white' : 'text-[#18181B]'
+                  }`}
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>Login</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+                {authTab === 'register' && (
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1.5">
+                      Pick Avatar
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AVATAR_CHOICES.map((av) => (
+                        <button
+                          key={av}
+                          type="button"
+                          onClick={() => {
+                            playPop();
+                            setAvatar(av);
+                          }}
+                          style={avatar === av ? { backgroundColor: accent } : undefined}
+                          className={`w-9 h-9 rounded-xl border-2 border-[#18181B] text-lg flex items-center justify-center ${
+                            avatar === av ? 'shadow-brutal-sm -translate-y-0.5' : 'bg-white'
+                          }`}
+                        >
+                          {av}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
+                    Username
+                  </label>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      setError('');
+                    }}
+                    placeholder="e.g. ImpulseKing"
+                    className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#18181B] bg-white font-bold text-sm focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError('');
+                    }}
+                    placeholder="At least 4 characters"
+                    className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#18181B] bg-white font-bold text-sm focus:outline-none"
+                  />
+                </div>
+
+                {error && (
+                  <p className="text-xs font-extrabold text-rose-600 bg-rose-50 border-2 border-rose-500 rounded-xl px-3 py-2">
+                    {error}
+                  </p>
+                )}
+
+                <motion.button
+                  type="submit"
+                  whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                  whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+                  style={{ backgroundColor: accent }}
+                  className="w-full py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-sm text-[#18181B]"
+                >
+                  {authTab === 'register'
+                    ? 'Register & Submit Time 🏆'
+                    : 'Login & View Board 🏆'}
+                </motion.button>
+              </form>
+            </div>
+          ) : (
+            /* Leaderboard Table */
+            <div className="space-y-3">
+              {userRankIdx >= 0 && (
+                <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex items-center justify-between gap-2">
+                  <div className="text-xs sm:text-sm font-extrabold">
+                    Your Rank: <span className="text-base">#{userRankIdx + 1}</span>
+                  </div>
+                  <div className="text-xs font-bold text-zinc-600">
+                    {userRankIdx === 0
+                      ? '👑 You are #1! Undisputed Boss!'
+                      : `Beat #${userRankIdx} (${board[userRankIdx - 1].bestTime.toFixed(2)}s) to climb!`}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {board.map((row, idx) => {
+                  const isMe =
+                    currentUser &&
+                    (row.id === currentUser.id || row.username === currentUser.username);
+                  const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+
+                  return (
+                    <div
+                      key={row.id}
+                      style={isMe ? { backgroundColor: accent } : undefined}
+                      className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
+                        isMe ? 'shadow-brutal-sm' : 'bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-7 text-center font-black text-sm shrink-0">{medal}</span>
+                        <span className="text-xl shrink-0">{row.avatar}</span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-extrabold text-sm truncate">{row.username}</span>
+                            {isMe && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
+                                YOU
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] font-bold text-zinc-600 truncate">
+                            {row.badge}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="font-mono font-black text-sm sm:text-base shrink-0">
+                        {row.bestTime.toFixed(2)}s
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}

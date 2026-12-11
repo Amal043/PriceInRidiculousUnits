@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #FAFAFA;
+    color: #18181B;
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  /* Remove default number input spinners */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+}
+
+/* =========================================================
+   SKIN 2: WINDOWS 95 RETRO
+   ========================================================= */
+html[data-theme='win95'] body {
+  background-color: #008080 !important;
+  color: #000000 !important;
+  font-family: 'MS Sans Serif', 'Tahoma', 'Space Grotesk', sans-serif;
+}
+
+html[data-theme='win95'] .min-h-screen {
+  background-color: #008080 !important;
+}
+
+html[data-theme='win95'] .rounded-3xl,
+html[data-theme='win95'] .rounded-2xl,
+html[data-theme='win95'] .rounded-xl {
+  border-radius: 0px !important;
+}
+
+html[data-theme='win95'] .shadow-brutal,
+html[data-theme='win95'] .shadow-brutal-lg,
+html[data-theme='win95'] .shadow-brutal-sm {
+  box-shadow: inset 2px 2px 0px #ffffff, inset -2px -2px 0px #808080, 2px 2px 0px #000000 !important;
+}
+
+html[data-theme='win95'] .bg-white,
+html[data-theme='win95'] .bg-\[\#FAFAFA\],
+html[data-theme='win95'] .bg-\[\#FFFBEB\] {
+  background-color: #c0c0c0 !important;
+  color: #000000 !important;
+}
+
+html[data-theme='win95'] header {
+  background-color: #000080 !important;
+  color: #ffffff !important;
+  padding: 10px 14px !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 2px 2px 0px #000000 !important;
+}
+
+html[data-theme='win95'] header p {
+  color: #e5e7eb !important;
+}
+
+html[data-theme='win95'] footer {
+  background-color: #c0c0c0 !important;
+  border-top: 2px solid #ffffff !important;
+}
+
+/* =========================================================
+   SKIN 3: HACKER TERMINAL
+   ========================================================= */
+html[data-theme='hacker'] body {
+  background-color: #050505 !important;
+  color: #00ff41 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+html[data-theme='hacker'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 255, 65, 0.04) 0px,
+    rgba(0, 255, 65, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+html[data-theme='hacker'] .min-h-screen {
+  background-color: #050505 !important;
+  color: #00ff41 !important;
+}
+
+html[data-theme='hacker'] .bg-white,
+html[data-theme='hacker'] .bg-\[\#FAFAFA\],
+html[data-theme='hacker'] .bg-\[\#FFFBEB\],
+html[data-theme='hacker'] .bg-zinc-100,
+html[data-theme='hacker'] footer {
+  background-color: #0a110a !important;
+  color: #00ff41 !important;
+}
+
+html[data-theme='hacker'] .border-\[\#18181B\] {
+  border-color: #00ff41 !important;
+}
+
+html[data-theme='hacker'] .shadow-brutal,
+html[data-theme='hacker'] .shadow-brutal-lg,
+html[data-theme='hacker'] .shadow-brutal-sm {
+  box-shadow: 0 0 12px rgba(0, 255, 65, 0.25), 3px 3px 0px #00ff41 !important;
+}
+
+html[data-theme='hacker'] .text-\[\#18181B\],
+html[data-theme='hacker'] .text-zinc-700,
+html[data-theme='hacker'] .text-zinc-600,
+html[data-theme='hacker'] .text-zinc-500 {
+  color: #00ff41 !important;
+}
+
+html[data-theme='hacker'] input {
+  color: #00ff41 !important;
+}
+
+html[data-theme='hacker'] input::placeholder {
+  color: rgba(0, 255, 65, 0.45) !important;
+}
+
+/* =========================================================
+   PHASE 11: GRAVITY MELTDOWN COLLAPSE PHYSICS
+   ========================================================= */
+.meltdown-target {
+  transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html[data-collapsed='true'] .meltdown-hero {
+  transform: translateY(36px) rotate(-5deg) !important;
+}
+
+html[data-collapsed='true'] .meltdown-modes {
+  transform: translateY(48px) rotate(6deg) !important;
+}
+
+html[data-collapsed='true'] .meltdown-guilt {
+  transform: translateY(62px) rotate(-9deg) !important;
+}
+
+html[data-collapsed='true'] .meltdown-grid article:nth-child(odd) {
+  transform: translateY(72px) rotate(-16deg) !important;
+}
+
+html[data-collapsed='true'] .meltdown-grid article:nth-child(even) {
+  transform: translateY(88px) rotate(19deg) !important;
+}
+
+html[data-collapsed='true'] .meltdown-grid article:nth-child(3n) {
+  transform: translateY(96px) rotate(24deg) !important;
+}
+
+html[data-collapsed='true'] footer {
+  transform: translateY(28px) rotate(-3deg) !important;
+}
+
