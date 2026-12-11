@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { LogOut, Trophy, UserPlus, LogIn, X } from 'lucide-react';
 import {
-  getLeaderboard,
+  fetchLeaderboard,
   loginUser,
   logoutUser,
   registerUser,
@@ -25,7 +25,9 @@ export function LeaderboardModal({
   const [password, setPassword] = useState('');
   const [avatar, setAvatar] = useState('😎');
   const [error, setError] = useState('');
-  const [board, setBoard] = useState(() => getLeaderboard());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [board, setBoard] = useState([]);
+  const [isLoadingBoard, setIsLoadingBoard] = useState(true);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -35,24 +37,50 @@ export function LeaderboardModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  // If already logged in and has a pending score, submit immediately
+  // Load leaderboard & submit pending score if already logged in
   useEffect(() => {
-    if (currentUser && pendingScore) {
-      const updated = submitScore(currentUser, pendingScore.timeSeconds, pendingScore.badge);
-      setBoard(updated);
-      onClearPendingScore?.();
+    let active = true;
+    async function load() {
+      setIsLoadingBoard(true);
+      if (currentUser && pendingScore) {
+        const updated = await submitScore(
+          currentUser,
+          pendingScore.timeSeconds,
+          pendingScore.badge
+        );
+        if (active) {
+          setBoard(updated);
+          setIsLoadingBoard(false);
+          onClearPendingScore?.();
+        }
+      } else {
+        const list = await fetchLeaderboard();
+        if (active) {
+          setBoard(list);
+          setIsLoadingBoard(false);
+        }
+      }
     }
+    load();
+    return () => {
+      active = false;
+    };
   }, [currentUser, pendingScore, onClearPendingScore]);
 
-  const handleAuthSubmit = (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setError('');
+
     const res =
       authTab === 'register'
-        ? registerUser({ username, password, avatar })
-        : loginUser({ username, password });
+        ? await registerUser({ username, password, avatar })
+        : await loginUser({ username, password });
 
     if (res.error) {
       setError(res.error);
+      setIsSubmitting(false);
       return;
     }
 
@@ -60,12 +88,14 @@ export function LeaderboardModal({
     onUserChange(res.user);
 
     if (pendingScore) {
-      const updated = submitScore(res.user, pendingScore.timeSeconds, pendingScore.badge);
+      const updated = await submitScore(res.user, pendingScore.timeSeconds, pendingScore.badge);
       setBoard(updated);
       onClearPendingScore?.();
     } else {
-      setBoard(getLeaderboard());
+      const list = await fetchLeaderboard();
+      setBoard(list);
     }
+    setIsSubmitting(false);
   };
 
   const handleLogout = () => {
@@ -247,73 +277,89 @@ export function LeaderboardModal({
 
                 <motion.button
                   type="submit"
+                  disabled={isSubmitting}
                   whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
                   whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
                   style={{ backgroundColor: accent }}
-                  className="w-full py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-sm text-[#18181B]"
+                  className="w-full py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-sm text-[#18181B] disabled:opacity-60"
                 >
-                  {authTab === 'register'
-                    ? 'Register & Submit Time 🏆'
-                    : 'Login & View Board 🏆'}
+                  {isSubmitting
+                    ? 'Connecting...'
+                    : authTab === 'register'
+                      ? 'Register & Submit Time 🏆'
+                      : 'Login & View Board 🏆'}
                 </motion.button>
               </form>
             </div>
           ) : (
             /* Leaderboard Table */
             <div className="space-y-3">
-              {userRankIdx >= 0 && (
-                <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex items-center justify-between gap-2">
-                  <div className="text-xs sm:text-sm font-extrabold">
-                    Your Rank: <span className="text-base">#{userRankIdx + 1}</span>
-                  </div>
-                  <div className="text-xs font-bold text-zinc-600">
-                    {userRankIdx === 0
-                      ? '👑 You are #1! Undisputed Boss!'
-                      : `Beat #${userRankIdx} (${board[userRankIdx - 1].bestTime.toFixed(2)}s) to climb!`}
-                  </div>
+              {isLoadingBoard ? (
+                <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
+                  Loading Leaderboard...
                 </div>
-              )}
-
-              <div className="space-y-2">
-                {board.map((row, idx) => {
-                  const isMe =
-                    currentUser &&
-                    (row.id === currentUser.id || row.username === currentUser.username);
-                  const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-
-                  return (
-                    <div
-                      key={row.id}
-                      style={isMe ? { backgroundColor: accent } : undefined}
-                      className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
-                        isMe ? 'shadow-brutal-sm' : 'bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-7 text-center font-black text-sm shrink-0">{medal}</span>
-                        <span className="text-xl shrink-0">{row.avatar}</span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-extrabold text-sm truncate">{row.username}</span>
-                            {isMe && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
-                                YOU
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] font-bold text-zinc-600 truncate">
-                            {row.badge}
-                          </div>
-                        </div>
+              ) : (
+                <>
+                  {userRankIdx >= 0 && (
+                    <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex items-center justify-between gap-2">
+                      <div className="text-xs sm:text-sm font-extrabold">
+                        Your Rank: <span className="text-base">#{userRankIdx + 1}</span>
                       </div>
-
-                      <div className="font-mono font-black text-sm sm:text-base shrink-0">
-                        {row.bestTime.toFixed(2)}s
+                      <div className="text-xs font-bold text-zinc-600">
+                        {userRankIdx === 0
+                          ? '👑 You are #1! Undisputed Boss!'
+                          : `Beat #${userRankIdx} (${board[userRankIdx - 1].bestTime.toFixed(2)}s) to climb!`}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  )}
+
+                  <div className="space-y-2">
+                    {board.map((row, idx) => {
+                      const isMe =
+                        currentUser &&
+                        (row.id === currentUser.id || row.username === currentUser.username);
+                      const medal =
+                        idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+
+                      return (
+                        <div
+                          key={row.id}
+                          style={isMe ? { backgroundColor: accent } : undefined}
+                          className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
+                            isMe ? 'shadow-brutal-sm' : 'bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-7 text-center font-black text-sm shrink-0">
+                              {medal}
+                            </span>
+                            <span className="text-xl shrink-0">{row.avatar}</span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-extrabold text-sm truncate">
+                                  {row.username}
+                                </span>
+                                {isMe && (
+                                  <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
+                                    YOU
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] font-bold text-zinc-600 truncate">
+                                {row.badge}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="font-mono font-black text-sm sm:text-base shrink-0">
+                            {row.bestTime.toFixed(2)}s
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
 const USERS_KEY = 'worthit_users_v1';
 const SESSION_KEY = 'worthit_session_v1';
+const TOKEN_KEY = 'worthit_auth_token_v1';
 const SCORES_KEY = 'worthit_leaderboard_v1';
 
 const SEEDED_PLAYERS = [
@@ -9,7 +10,7 @@ const SEEDED_PLAYERS = [
   { id: 'seed-4', username: 'ZomatoAt2AM', avatar: '🍕', bestTime: 6.85, badge: 'Certified Impulse Goblin' },
   { id: 'seed-5', username: 'EMISurvivor', avatar: '💀', bestTime: 8.17, badge: 'Wallet Warrior' },
   { id: 'seed-6', username: 'MomoHunter', avatar: '🥟', bestTime: 9.63, badge: 'Chutney Bandit' },
-  { id: 'seed-7', username: 'DadChecksUPI', avatar: '🩴', bestTime: 11.40, badge: 'Brave Soul' },
+  { id: 'seed-7', username: 'DadChecksUPI', avatar: '🩴', bestTime: 11.4, badge: 'Brave Soul' },
   { id: 'seed-8', username: 'WindowShopper', avatar: '🛍️', bestTime: 13.85, badge: 'Casual Clicker' },
 ];
 
@@ -30,7 +31,7 @@ function writeJson(key, value) {
   }
 }
 
-export function getLeaderboard() {
+function getLocalLeaderboard() {
   const existing = readJson(SCORES_KEY, null);
   if (!existing || !Array.isArray(existing) || existing.length === 0) {
     writeJson(SCORES_KEY, SEEDED_PLAYERS);
@@ -43,21 +44,61 @@ export function getCurrentUser() {
   return readJson(SESSION_KEY, null);
 }
 
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function logoutUser() {
   try {
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(TOKEN_KEY);
   } catch {
     // Ignore
   }
 }
 
-export function registerUser({ username, password, avatar }) {
+export async function fetchLeaderboard() {
+  try {
+    const res = await fetch('/api/leaderboard');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.board)) return data.board;
+    }
+  } catch {
+    // Fallback to localStorage in offline/plain-vite mode
+  }
+  return getLocalLeaderboard();
+}
+
+export async function registerUser({ username, password, avatar }) {
   const cleanName = username.trim();
   if (!cleanName || cleanName.length < 2) {
     return { error: 'Username must be at least 2 characters.' };
   }
   if (!password || password.length < 4) {
     return { error: 'Password must be at least 4 characters.' };
+  }
+
+  try {
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: cleanName, password, avatar }),
+    });
+
+    if (res.status !== 404) {
+      const data = await res.json();
+      if (!res.ok) return { error: data.error || 'Registration failed.' };
+      writeJson(SESSION_KEY, data.user);
+      if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
+      return { user: data.user };
+    }
+  } catch {
+    // Fallback to localStorage if API is unavailable
   }
 
   const users = readJson(USERS_KEY, []);
@@ -79,8 +120,27 @@ export function registerUser({ username, password, avatar }) {
   return { user: session };
 }
 
-export function loginUser({ username, password }) {
+export async function loginUser({ username, password }) {
   const cleanName = username.trim();
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: cleanName, password }),
+    });
+
+    if (res.status !== 404) {
+      const data = await res.json();
+      if (!res.ok) return { error: data.error || 'Invalid username or password.' };
+      writeJson(SESSION_KEY, data.user);
+      if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
+      return { user: data.user };
+    }
+  } catch {
+    // Fallback to localStorage if API is unavailable
+  }
+
   const users = readJson(USERS_KEY, []);
   const found = users.find(
     (u) => u.username.toLowerCase() === cleanName.toLowerCase() && u.password === password
@@ -95,12 +155,32 @@ export function loginUser({ username, password }) {
   return { user: session };
 }
 
-export function submitScore(user, timeSeconds, badge = 'Certified Impulse Goblin') {
+export async function submitScore(user, timeSeconds, badge = 'Certified Impulse Goblin') {
   if (!user || typeof timeSeconds !== 'number' || timeSeconds <= 0) {
-    return getLeaderboard();
+    return fetchLeaderboard();
   }
 
-  const board = getLeaderboard();
+  const token = getAuthToken();
+  if (token) {
+    try {
+      const res = await fetch('/api/leaderboard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ timeSeconds, badge }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.board)) return data.board;
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const board = getLocalLeaderboard();
   const idx = board.findIndex((entry) => entry.id === user.id || entry.username === user.username);
   const rounded = Number(timeSeconds.toFixed(2));
 
