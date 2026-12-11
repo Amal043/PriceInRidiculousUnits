@@ -41,6 +41,7 @@ import { SerialModeEffect } from './components/SerialModeEffect';
 import { ShaadiBioStrip } from './components/ShaadiBioStrip';
 import { ShareReceiptModal } from './components/ShareReceiptModal';
 import { SkinSwitcher } from './components/SkinSwitcher';
+import { SurpriseRevealOverlay } from './components/SurpriseRevealOverlay';
 import { TimeTravelCard } from './components/TimeTravelCard';
 import { WalletMascot } from './components/WalletMascot';
 import { INR_PER_USD, MODES, QUICK_CHIPS, SECRET_MODE, SURPRISE_PRESETS } from './data/units';
@@ -187,6 +188,9 @@ export default function App() {
   });
   const [activeDrama, setActiveDrama] = useState(null);
   const prevPriceTierRef = useRef(0);
+
+  // Exciting Surprise Reveal / Reload Animation State
+  const [pendingReveal, setPendingReveal] = useState(null); // { type, pick, bossMeta }
 
   const [customUnits, setCustomUnits] = useState(() => {
     try {
@@ -523,7 +527,9 @@ export default function App() {
 
   const handleNormalSurprise = () => {
     const pick = SURPRISE_PRESETS[Math.floor(Math.random() * SURPRISE_PRESETS.length)];
-    applySurprisePick(pick);
+    const types = ['slot', 'lootbox', 'decrypt'];
+    const revealType = types[Math.floor(Math.random() * types.length)];
+    setPendingReveal({ type: revealType, pick, bossMeta: null });
   };
 
   const triggerCreativeSurprise = (winningPick, elapsedSec, penaltySec) => {
@@ -588,26 +594,25 @@ export default function App() {
   const handleBossCatch = ({ elapsedSec, penaltySec }) => {
     unlockSkin('hacker');
     const winningPick = SURPRISE_PRESETS[Math.floor(Math.random() * SURPRISE_PRESETS.length)];
+    const types = ['slot', 'lootbox', 'decrypt'];
+    const revealType = types[Math.floor(Math.random() * types.length)];
+    setPendingReveal({
+      type: revealType,
+      pick: winningPick,
+      bossMeta: { elapsedSec, penaltySec },
+    });
+  };
 
-    // Celebration burst + 1-second slot-machine reel spin
+  const handleFinishReveal = () => {
+    if (!pendingReveal) return;
+    const { pick, bossMeta } = pendingReveal;
+    setPendingReveal(null);
+    applySurprisePick(pick);
     setConfettiBurst(true);
     setTimeout(() => setConfettiBurst(false), 1200);
-    setIsSpinning(true);
-
-    if (spinIntervalRef.current) clearInterval(spinIntervalRef.current);
-    let ticks = 0;
-    spinIntervalRef.current = setInterval(() => {
-      ticks++;
-      const tempPick = SURPRISE_PRESETS[ticks % SURPRISE_PRESETS.length];
-      applySurprisePick(tempPick);
-      if (ticks >= 11) {
-        clearInterval(spinIntervalRef.current);
-        spinIntervalRef.current = null;
-        setIsSpinning(false);
-        applySurprisePick(winningPick);
-        triggerCreativeSurprise(winningPick, elapsedSec, penaltySec);
-      }
-    }, 85);
+    if (bossMeta) {
+      triggerCreativeSurprise(pick, bossMeta.elapsedSec, bossMeta.penaltySec);
+    }
   };
 
   const handleAddCustomUnit = (unit) => {
@@ -1843,6 +1848,21 @@ export default function App() {
 
       {/* Indian Daily Soap Dramatic Zoom & Flash Overlay */}
       <SerialModeEffect activeDrama={activeDrama} />
+
+      {/* Exciting Surprise Reveal / Reload Overlay */}
+      <AnimatePresence>
+        {pendingReveal && (
+          <SurpriseRevealOverlay
+            key="surprise-reveal-overlay"
+            revealType={pendingReveal.type}
+            winningPick={pendingReveal.pick}
+            currency={currency}
+            inrPerUsd={INR_PER_USD}
+            accent={activeMode.accent}
+            onFinish={handleFinishReveal}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Panic Camouflage Spreadsheet Overlay */}
       {panicMode && <PanicOverlay onExit={() => setPanicMode(false)} />}

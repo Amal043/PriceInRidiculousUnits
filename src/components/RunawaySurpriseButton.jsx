@@ -4,7 +4,7 @@ import { Dices } from 'lucide-react';
 import { playBoing, playDice, playPop, playSwitch, playVictory } from '../utils/sound';
 
 const EDGE_PADDING = 24;
-const BTN_EST_WIDTH = 220;
+const BTN_EST_WIDTH = 230;
 const BTN_EST_HEIGHT = 56;
 
 const STAGE_LABELS = {
@@ -14,38 +14,57 @@ const STAGE_LABELS = {
   3: 'Catch me now 🙃',
   4: 'Which one is real? 😈',
   5: 'Loading... 99%',
-  6: 'Almost there! ⚡',
-  7: 'OKAY I GIVE UP 🏳️',
+  6: 'Going ghost 👻',
+  7: 'Oops, slipped! 🍌',
+  8: 'Catch the blur! ⚡',
+  10: 'OKAY I GIVE UP! CLICK ME 🏳️',
 };
 
-function getSafeRandomPos(prevPos, preferFarCorner = false) {
+function getSafeRandomPos(prevPos, mode = 'random') {
   if (typeof window === 'undefined') return { x: 100, y: 100 };
   const btnW = Math.min(BTN_EST_WIDTH, window.innerWidth - EDGE_PADDING * 2);
   const maxX = Math.max(EDGE_PADDING, window.innerWidth - btnW - EDGE_PADDING);
   const maxY = Math.max(EDGE_PADDING, window.innerHeight - BTN_EST_HEIGHT - EDGE_PADDING);
 
-  if (preferFarCorner) {
+  if (mode === 'corner') {
     const corners = [
-      { x: EDGE_PADDING, y: EDGE_PADDING + 40 },
-      { x: maxX, y: EDGE_PADDING + 40 },
-      { x: EDGE_PADDING, y: maxY },
+      { x: EDGE_PADDING, y: EDGE_PADDING + 45 },
+      { x: maxX, y: EDGE_PADDING + 45 },
+      { x: EDGE_PADDING, y: maxY - 20 },
     ];
     return corners[Math.floor(Math.random() * corners.length)];
   }
 
+  if (mode === 'bottom') {
+    return {
+      x: EDGE_PADDING + Math.random() * Math.max(10, maxX - EDGE_PADDING),
+      y: maxY - 12,
+    };
+  }
+
+  if (mode === 'short' && prevPos) {
+    const angle = Math.random() * Math.PI * 2;
+    const rawX = prevPos.x + Math.cos(angle) * 115;
+    const rawY = prevPos.y + Math.sin(angle) * 115;
+    return {
+      x: Math.max(EDGE_PADDING, Math.min(maxX, rawX)),
+      y: Math.max(EDGE_PADDING + 20, Math.min(maxY, rawY)),
+    };
+  }
+
   let best = {
-    x: EDGE_PADDING + Math.random() * (maxX - EDGE_PADDING),
-    y: EDGE_PADDING + Math.random() * (maxY - EDGE_PADDING),
+    x: EDGE_PADDING + Math.random() * Math.max(10, maxX - EDGE_PADDING),
+    y: EDGE_PADDING + Math.random() * Math.max(10, maxY - EDGE_PADDING),
   };
 
   if (prevPos) {
     for (let attempt = 0; attempt < 8; attempt++) {
       const candidate = {
-        x: EDGE_PADDING + Math.random() * (maxX - EDGE_PADDING),
-        y: EDGE_PADDING + Math.random() * (maxY - EDGE_PADDING),
+        x: EDGE_PADDING + Math.random() * Math.max(10, maxX - EDGE_PADDING),
+        y: EDGE_PADDING + Math.random() * Math.max(10, maxY - EDGE_PADDING),
       };
       const dist = Math.hypot(candidate.x - prevPos.x, candidate.y - prevPos.y);
-      if (dist > 150) {
+      if (dist > 155) {
         best = candidate;
         break;
       }
@@ -66,6 +85,7 @@ function clampPos(x, y) {
 
 export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise }) {
   const [stage, setStage] = useState(0);
+  const [shieldHp, setShieldHp] = useState(3);
   const [chaosMode, setChaosMode] = useState(true);
   const [hasBeatenOnce, setHasBeatenOnce] = useState(false);
 
@@ -79,9 +99,9 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
   const startTimeRef = useRef(0);
   const penaltyMsRef = useRef(0);
   const lastDodgeTimeRef = useRef(0);
-  const teleportTimeoutRef = useRef(null);
+  const timersRef = useRef([]);
 
-  // Live speedrun timer display while fighting the boss
+  // Live speedrun timer HUD
   useEffect(() => {
     if (!chaosMode || stage === 0) {
       setLiveMs(0);
@@ -93,14 +113,12 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
     return () => clearInterval(interval);
   }, [chaosMode, stage]);
 
-  // Auto-dismiss decoy roast toast
   useEffect(() => {
     if (!decoyRoast) return;
     const t = setTimeout(() => setDecoyRoast(null), 1300);
     return () => clearTimeout(t);
   }, [decoyRoast]);
 
-  // Auto-dismiss Gotcha toast
   useEffect(() => {
     if (!gotchaToast) return;
     const t = setTimeout(() => setGotchaToast(null), 1100);
@@ -109,12 +127,12 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
 
   useEffect(() => {
     return () => {
-      if (teleportTimeoutRef.current) clearTimeout(teleportTimeoutRef.current);
+      timersRef.current.forEach(clearTimeout);
     };
   }, []);
 
   const advanceStage = () => {
-    if (!chaosMode || stage >= 7) return;
+    if (!chaosMode || stage >= 9) return;
     const now = performance.now();
     if (now - lastDodgeTimeRef.current < 180) return;
     lastDodgeTimeRef.current = now;
@@ -130,49 +148,60 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
         ? { x: window.innerWidth - BTN_EST_WIDTH - 28, y: window.innerHeight - 80 }
         : pos;
 
-    // If leaving stage 5 ("Loading... 99%"), show "Gotcha! 😂"
     if (stage === 5) {
       setGotchaToast({ id: Date.now(), x: currentOrigin.x, y: currentOrigin.y });
     }
 
-    const nextPos = getSafeRandomPos(currentOrigin, nextStage === 1);
+    const posMode =
+      nextStage === 1 ? 'corner' : nextStage === 7 ? 'bottom' : 'random';
+    const nextPos = getSafeRandomPos(currentOrigin, posMode);
     setPos(nextPos);
     setStage(nextStage);
     playSwitch();
 
     if (nextStage === 4) {
-      // Stage 4: Decoy Swarm (3 fake decoys)
+      // 4-Decoy Swarm
       const d1 = clampPos(nextPos.x - 150, nextPos.y - 74);
       const d2 = clampPos(nextPos.x + 130, nextPos.y + 68);
       const d3 = clampPos(nextPos.x - 110, nextPos.y + 76);
+      const d4 = clampPos(nextPos.x + 125, nextPos.y - 68);
       setDecoys([
         { id: 'decoy-1', label: 'Click Me! 🎲', x: d1.x, y: d1.y },
         { id: 'decoy-2', label: 'Real One 🎁', x: d2.x, y: d2.y },
         { id: 'decoy-3', label: 'Free Money 💸', x: d3.x, y: d3.y },
+        { id: 'decoy-4', label: '100% Legit 🔥', x: d4.x, y: d4.y },
       ]);
     } else if (nextStage === 5) {
       setDecoys([]);
-    } else if (nextStage === 6) {
-      // Stage 6: Double Teleport within 400ms
-      if (teleportTimeoutRef.current) clearTimeout(teleportTimeoutRef.current);
-      teleportTimeoutRef.current = setTimeout(() => {
-        playSwitch();
-        setPos((prev) => getSafeRandomPos(prev));
-      }, 220);
+    } else if (nextStage === 8) {
+      // Triple Orbital Teleport
+      timersRef.current.forEach(clearTimeout);
+      timersRef.current = [
+        setTimeout(() => {
+          playSwitch();
+          setPos((prev) => getSafeRandomPos(prev));
+        }, 180),
+        setTimeout(() => {
+          playSwitch();
+          setPos((prev) => getSafeRandomPos(prev));
+        }, 380),
+      ];
+    } else if (nextStage === 9) {
+      setShieldHp(3);
     }
   };
 
-  // Stage 2 Proximity Radar: detect cursor within 90px before touching
+  // Stage 2 & Stage 6 Proximity Radar (110px)
   useEffect(() => {
-    if (!chaosMode || stage !== 2) return;
+    if (!chaosMode || (stage !== 2 && stage !== 6)) return;
 
+    const radius = stage === 2 ? 110 : 100;
     const handleMouseMove = (e) => {
       if (!btnRef.current) return;
       const rect = btnRef.current.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
-      if (dist < 90) {
+      if (Math.hypot(e.clientX - cx, e.clientY - cy) < radius) {
         advanceStage();
       }
     };
@@ -182,18 +211,34 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
   }, [chaosMode, stage, pos]);
 
   const handleRealClick = () => {
-    if (chaosMode && stage < 7) {
+    if (chaosMode && stage < 9) {
       advanceStage();
       return;
     }
 
-    if (chaosMode && stage >= 7) {
+    // Stage 9: Mini-Shield Boss (3 rapid taps needed!)
+    if (chaosMode && stage === 9) {
+      if (shieldHp > 1) {
+        playBoing();
+        setShieldHp((hp) => hp - 1);
+        setPos((prev) => getSafeRandomPos(prev, 'short'));
+        return;
+      }
+      // Shield broken -> Stage 10 Exhausted!
+      playSwitch();
+      setStage(10);
+      return;
+    }
+
+    // Stage 10: Caught!
+    if (chaosMode && stage >= 10) {
       const totalMs = performance.now() - startTimeRef.current + penaltyMsRef.current;
       const elapsedSec = Number((totalMs / 1000).toFixed(2));
       const penaltySec = Number((penaltyMsRef.current / 1000).toFixed(2));
       playVictory();
       setDecoys([]);
       setStage(0);
+      setShieldHp(3);
       setHasBeatenOnce(true);
       setChaosMode(false);
       onBossCatch({ elapsedSec, penaltySec });
@@ -206,7 +251,7 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
 
   const handleDecoyClick = (decoy) => {
     playBoing();
-    penaltyMsRef.current += 500; // +0.50s time penalty
+    penaltyMsRef.current += 500;
     setDecoys((prev) => prev.filter((d) => d.id !== decoy.id));
     setDecoyRoast({
       id: Date.now(),
@@ -219,6 +264,7 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
   const toggleChaosMode = () => {
     playPop();
     setStage(0);
+    setShieldHp(3);
     setDecoys([]);
     setChaosMode((prev) => !prev);
   };
@@ -226,11 +272,19 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
   const isFloatingHome = !chaosMode || stage === 0;
   const isFlippedShrink = chaosMode && stage === 3;
   const isFakeDisabled = chaosMode && stage === 5;
-  const isExhausted = chaosMode && stage === 7;
+  const isGhost = chaosMode && stage === 6;
+  const isShieldBoss = chaosMode && stage === 9;
+  const isExhausted = chaosMode && stage === 10;
+
+  const buttonLabel = !chaosMode
+    ? STAGE_LABELS[0]
+    : isShieldBoss
+      ? `🛡️ Boss Shield: ${shieldHp} HP`
+      : STAGE_LABELS[stage];
 
   return (
     <>
-      {/* Live Speedrun Timer HUD during Boss Fight (positioned above WalletMascot) */}
+      {/* Live Speedrun Timer HUD (above WalletMascot) */}
       <AnimatePresence>
         {chaosMode && stage > 0 && (
           <motion.div
@@ -241,7 +295,7 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
           >
             <span>⏱️ {(liveMs / 1000).toFixed(2)}s</span>
             <span className="text-zinc-400">|</span>
-            <span style={{ color: accent }}>Stage {stage}/7</span>
+            <span style={{ color: accent }}>Stage {stage}/10</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -262,7 +316,7 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
         )}
       </AnimatePresence>
 
-      {/* Gotcha Toast when Stage 5 teleports */}
+      {/* Gotcha Toast */}
       <AnimatePresence>
         {gotchaToast && (
           <motion.div
@@ -278,7 +332,7 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
         )}
       </AnimatePresence>
 
-      {/* Fake Decoy Buttons (Stage 4) */}
+      {/* 4-Decoy Swarm (Stage 4) */}
       <AnimatePresence>
         {decoys.map((decoy) => (
           <motion.button
@@ -314,74 +368,49 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
         </motion.button>
       )}
 
-      {/* Real Boss Fight Button */}
+      {/* Real 10-Stage Boss Fight Button */}
       <motion.button
         ref={btnRef}
         type="button"
         onMouseEnter={() => {
-          if (chaosMode && stage < 7) advanceStage();
+          if (chaosMode && stage < 9) advanceStage();
         }}
         onClick={handleRealClick}
         animate={
           isFloatingHome
-            ? {
-                backgroundColor: accent,
-                scale: 1,
-                rotate: 0,
-                x: 0,
-                y: 0,
-              }
+            ? { backgroundColor: accent, scale: 1, rotate: 0, opacity: 1, x: 0, y: 0 }
             : isExhausted
               ? {
                   backgroundColor: '#FB7185',
                   scale: 0.92,
                   rotate: 0,
+                  opacity: 1,
                   x: [0, -4, 4, -3, 3, 0],
                   y: 0,
                 }
-              : isFlippedShrink
-                ? {
-                    backgroundColor: accent,
-                    scale: 0.8,
-                    rotate: 180,
-                  }
-                : isFakeDisabled
-                  ? {
-                      backgroundColor: '#D4D4D8',
-                      scale: 0.95,
-                      rotate: 0,
-                    }
-                  : {
-                      backgroundColor: accent,
-                      scale: 1,
-                      rotate: 0,
-                    }
+              : isShieldBoss
+                ? { backgroundColor: '#A855F7', scale: 1.05, rotate: 0, opacity: 1 }
+                : isGhost
+                  ? { backgroundColor: accent, scale: 0.95, rotate: 0, opacity: 0.28 }
+                  : isFlippedShrink
+                    ? { backgroundColor: accent, scale: 0.78, rotate: 180, opacity: 1 }
+                    : isFakeDisabled
+                      ? { backgroundColor: '#D4D4D8', scale: 0.95, rotate: 0, opacity: 1 }
+                      : { backgroundColor: accent, scale: 1, rotate: 0, opacity: 1 }
         }
         transition={
           isExhausted
-            ? {
-                x: { duration: 0.32, repeat: Infinity },
-                backgroundColor: { duration: 0.2 },
-              }
-            : { type: 'spring', stiffness: 440, damping: 22 }
+            ? { x: { duration: 0.3, repeat: Infinity }, backgroundColor: { duration: 0.2 } }
+            : { type: 'spring', stiffness: 460, damping: 22 }
         }
         whileTap={{ scale: 0.92 }}
-        style={
-          isFloatingHome
-            ? undefined
-            : {
-                left: pos.x,
-                top: pos.y,
-              }
-        }
+        style={isFloatingHome ? undefined : { left: pos.x, top: pos.y }}
         className={`fixed z-40 inline-flex items-center gap-2 px-4 sm:px-5 py-3 sm:py-3.5 rounded-full border-2 border-[#18181B] shadow-brutal font-extrabold text-xs sm:text-base cursor-pointer select-none ${
-          isFakeDisabled ? 'text-zinc-600' : 'text-[#18181B]'
+          isFakeDisabled ? 'text-zinc-600' : isShieldBoss ? 'text-white' : 'text-[#18181B]'
         } ${isFloatingHome ? 'bottom-4 right-4 sm:bottom-7 sm:right-7' : ''}`}
       >
         <Dices className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5] shrink-0" />
-        <span className="whitespace-nowrap">
-          {chaosMode ? STAGE_LABELS[stage] : STAGE_LABELS[0]}
-        </span>
+        <span className="whitespace-nowrap">{buttonLabel}</span>
       </motion.button>
     </>
   );
