@@ -3,17 +3,6 @@ const SESSION_KEY = 'worthit_session_v1';
 const TOKEN_KEY = 'worthit_auth_token_v1';
 const SCORES_KEY = 'worthit_leaderboard_v1';
 
-const SEEDED_PLAYERS = [
-  { id: 'seed-1', username: 'SpeedrunRohan', avatar: '⚡', bestTime: 4.12, badge: 'Speedrun Menace' },
-  { id: 'seed-2', username: 'ChaiAddict_99', avatar: '☕', bestTime: 5.08, badge: 'Tapri Legend' },
-  { id: 'seed-3', username: 'WheyGoblin', avatar: '💪', bestTime: 5.94, badge: 'Anabolic Clicker' },
-  { id: 'seed-4', username: 'ZomatoAt2AM', avatar: '🍕', bestTime: 6.85, badge: 'Certified Impulse Goblin' },
-  { id: 'seed-5', username: 'EMISurvivor', avatar: '💀', bestTime: 8.17, badge: 'Wallet Warrior' },
-  { id: 'seed-6', username: 'MomoHunter', avatar: '🥟', bestTime: 9.63, badge: 'Chutney Bandit' },
-  { id: 'seed-7', username: 'DadChecksUPI', avatar: '🩴', bestTime: 11.4, badge: 'Brave Soul' },
-  { id: 'seed-8', username: 'WindowShopper', avatar: '🛍️', bestTime: 13.85, badge: 'Casual Clicker' },
-];
-
 function readJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -32,12 +21,11 @@ function writeJson(key, value) {
 }
 
 function getLocalLeaderboard() {
-  const existing = readJson(SCORES_KEY, null);
-  if (!existing || !Array.isArray(existing) || existing.length === 0) {
-    writeJson(SCORES_KEY, SEEDED_PLAYERS);
-    return [...SEEDED_PLAYERS].sort((a, b) => a.bestTime - b.bestTime);
-  }
-  return [...existing].sort((a, b) => a.bestTime - b.bestTime);
+  const existing = readJson(SCORES_KEY, []);
+  if (!Array.isArray(existing)) return [];
+  return existing
+    .filter((entry) => entry && typeof entry.id === 'string' && !entry.id.startsWith('seed-'))
+    .sort((a, b) => a.bestTime - b.bestTime);
 }
 
 export function getCurrentUser() {

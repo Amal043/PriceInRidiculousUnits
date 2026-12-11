@@ -298,6 +298,17 @@ export function LeaderboardModal({
                 <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
                   Loading Leaderboard...
                 </div>
+              ) : board.length === 0 ? (
+                <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-6 text-center space-y-2">
+                  <div className="text-4xl">🏁</div>
+                  <div className="text-base font-black text-[#18181B]">
+                    No Speedrun Times Yet!
+                  </div>
+                  <p className="text-xs font-bold text-zinc-600">
+                    Catch the 7-stage &ldquo;Surprise Me 🎲&rdquo; boss to set the very first real
+                    record on the board.
+                  </p>
+                </div>
               ) : (
                 <>
                   {userRankIdx >= 0 && (
