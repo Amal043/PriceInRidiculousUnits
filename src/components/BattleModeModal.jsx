@@ -24,6 +24,11 @@ export function BattleModeModal({
   const tierKey = getTierKey(priceInInr);
   const challengers = BATTLE_CHALLENGERS[tierKey] || BATTLE_CHALLENGERS['1000_5000'];
 
+  const [battleMode, setBattleMode] = useState('smart'); // 'smart' | 'custom'
+  const [customBName, setCustomBName] = useState('Concert Ticket');
+  const [customBPrice, setCustomBPrice] = useState(
+    String(Math.max(10, Math.round(numericPrice * 0.75)))
+  );
   const [challengerIdx, setChallengerIdx] = useState(0);
   const [verdict, setVerdict] = useState(null); // null | 'bought' | 'saved'
   const [confetti, setConfetti] = useState(false);
@@ -129,6 +134,40 @@ export function BattleModeModal({
 
         {/* VS Arena */}
         <div className="p-4 sm:p-6 space-y-5">
+          {/* Mode Toggle: Smart Challenger vs Custom A vs B */}
+          <div className="flex justify-center">
+            <div className="inline-flex p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  playSwitch();
+                  setBattleMode('smart');
+                  setVerdict(null);
+                }}
+                style={battleMode === 'smart' ? { backgroundColor: accent } : undefined}
+                className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
+                  battleMode === 'smart' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
+                }`}
+              >
+                🎲 Smart Challenger
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSwitch();
+                  setBattleMode('custom');
+                  setVerdict(null);
+                }}
+                style={battleMode === 'custom' ? { backgroundColor: accent } : undefined}
+                className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
+                  battleMode === 'custom' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
+                }`}
+              >
+                ⚖️ Custom A vs. B
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-stretch">
             {/* Left Corner: Your Impulse */}
             <div className="md:col-span-5 relative bg-white border-2 border-[#18181B] rounded-2xl shadow-brutal p-4 flex flex-col justify-between text-center">
@@ -179,7 +218,7 @@ export function BattleModeModal({
             {/* Right Corner: The Challenger */}
             <AnimatePresence mode="wait">
               <motion.div
-                key={`${tierKey}-${challengerIdx}`}
+                key={battleMode === 'custom' ? 'custom-b' : `${tierKey}-${challengerIdx}`}
                 initial={{ rotateY: 90, opacity: 0 }}
                 animate={{ rotateY: 0, opacity: 1 }}
                 exit={{ rotateY: -90, opacity: 0 }}
@@ -187,18 +226,64 @@ export function BattleModeModal({
                 style={{ backgroundColor: accent }}
                 className="md:col-span-5 relative border-2 border-[#18181B] rounded-2xl shadow-brutal p-4 flex flex-col justify-between text-center"
               >
-                <div>
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-white border-2 border-[#18181B] text-[10px] font-black uppercase">
-                    Same Price Challenger
-                  </span>
-                  <div className="text-4xl mt-3">{currentChallenger.emoji}</div>
-                  <h4 className="text-base sm:text-lg font-black text-[#18181B] mt-2 leading-snug">
-                    {currentChallenger.title}
-                  </h4>
-                </div>
-                <p className="mt-3 text-xs font-extrabold text-[#18181B]/80">
-                  {currentChallenger.subtitle}
-                </p>
+                {battleMode === 'custom' ? (
+                  <div className="space-y-2.5 text-left">
+                    <div className="text-center">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-white border-2 border-[#18181B] text-[10px] font-black uppercase">
+                        Item B (Custom Rival)
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={customBName}
+                      onChange={(e) => setCustomBName(e.target.value)}
+                      placeholder="Second temptation..."
+                      maxLength={40}
+                      className="w-full px-3 py-1.5 rounded-xl border-2 border-[#18181B] bg-white text-xs sm:text-sm font-black focus:outline-none"
+                    />
+                    <div className="flex items-center px-3 py-1.5 rounded-xl border-2 border-[#18181B] bg-white">
+                      <span className="font-black text-sm mr-1">
+                        {currency === 'INR' ? '₹' : '$'}
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={customBPrice}
+                        onChange={(e) => setCustomBPrice(e.target.value)}
+                        className="w-full bg-transparent text-sm font-black focus:outline-none"
+                      />
+                    </div>
+                    <p className="text-[11px] font-extrabold text-[#18181B] text-center bg-white/70 rounded-xl p-2 border border-[#18181B]">
+                      {(() => {
+                        const bNum = parseFloat(customBPrice) || 0;
+                        const diff = Math.round(numericPrice - bNum);
+                        const sym = currency === 'INR' ? '₹' : '$';
+                        if (diff > 0) {
+                          return `🏆 "${customBName || 'Item B'}" is ${sym}${diff.toLocaleString('en-IN')} cheaper!`;
+                        }
+                        if (diff < 0) {
+                          return `⚠️ "${customBName || 'Item B'}" costs ${sym}${Math.abs(diff).toLocaleString('en-IN')} MORE!`;
+                        }
+                        return '🤝 Exact tie! Skip both and keep the cash.';
+                      })()}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-white border-2 border-[#18181B] text-[10px] font-black uppercase">
+                        Same Price Challenger
+                      </span>
+                      <div className="text-4xl mt-3">{currentChallenger.emoji}</div>
+                      <h4 className="text-base sm:text-lg font-black text-[#18181B] mt-2 leading-snug">
+                        {currentChallenger.title}
+                      </h4>
+                    </div>
+                    <p className="mt-3 text-xs font-extrabold text-[#18181B]/80">
+                      {currentChallenger.subtitle}
+                    </p>
+                  </>
+                )}
 
                 {/* Green Stamp */}
                 <AnimatePresence>
@@ -220,16 +305,18 @@ export function BattleModeModal({
 
           {/* Interactive Controls */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-            <motion.button
-              type="button"
-              onClick={handleNextChallenger}
-              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-xs sm:text-sm text-[#18181B] cursor-pointer"
-            >
-              <RefreshCw className="w-4 h-4 stroke-[2.5]" />
-              <span>Next Challenger 🔄</span>
-            </motion.button>
+            {battleMode === 'smart' && (
+              <motion.button
+                type="button"
+                onClick={handleNextChallenger}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-xs sm:text-sm text-[#18181B] cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4 stroke-[2.5]" />
+                <span>Next Challenger 🔄</span>
+              </motion.button>
+            )}
 
             <motion.button
               type="button"

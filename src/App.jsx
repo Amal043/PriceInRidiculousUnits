@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRightLeft,
@@ -14,50 +14,102 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { BattleModeModal } from './components/BattleModeModal';
 import { BillionaireFlexBar } from './components/BillionaireFlexBar';
-import { BreakupLetterModal } from './components/BreakupLetterModal';
-import { BrokeDateModal } from './components/BrokeDateModal';
 import { BrokeOMeterLeaderboard } from './components/BrokeOMeterLeaderboard';
+import { CartBuilderStrip } from './components/CartBuilderStrip';
 import { ConversionCard } from './components/ConversionCard';
 import { CoolingVaultModal, getCoolingVaultItems } from './components/CoolingVaultModal';
-import { CrimeMugshotModal } from './components/CrimeMugshotModal';
-import { CustomImpulseModal } from './components/CustomImpulseModal';
-import { CustomUnitModal } from './components/CustomUnitModal';
+import { DailyDilemmaCard } from './components/DailyDilemmaCard';
 import { DangerZoneBanner } from './components/DangerZoneBanner';
+import { DreamGoalBar } from './components/DreamGoalBar';
 import { EconomyTicker } from './components/EconomyTicker';
-import { FakeUpdateOverlay } from './components/FakeUpdateOverlay';
-import { FreeDeliveryTrapModal } from './components/FreeDeliveryTrapModal';
-import { FriendRouletteModal } from './components/FriendRouletteModal';
 import { GravityMeltdown } from './components/GravityMeltdown';
-import { GravitySeesawModal } from './components/GravitySeesawModal';
-import { GroupPollModal } from './components/GroupPollModal';
 import { GuiltMeter } from './components/GuiltMeter';
-import { HostelSquadModal } from './components/HostelSquadModal';
-import { ImpulseKundaliModal } from './components/ImpulseKundaliModal';
-import { IncomingCallModal } from './components/IncomingCallModal';
 import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
 import { KidneyRateBadge } from './components/KidneyRateBadge';
-import { LeaderboardModal } from './components/LeaderboardModal';
 import { LifeCostConverter } from './components/LifeCostConverter';
-import { LocationUnlockModal } from './components/LocationUnlockModal';
-import { MathLockModal } from './components/MathLockModal';
-import { NeedItCaptchaModal } from './components/NeedItCaptchaModal';
 import { PanicOverlay } from './components/PanicOverlay';
-import { PaydaySniperModal } from './components/PaydaySniperModal';
-import { PhysicsPitModal } from './components/PhysicsPitModal';
-import { PolygraphModal } from './components/PolygraphModal';
-import { RegretWrappedModal } from './components/RegretWrappedModal';
 import { RunawaySurpriseButton } from './components/RunawaySurpriseButton';
 import { SerialModeEffect } from './components/SerialModeEffect';
 import { ShaadiBioStrip } from './components/ShaadiBioStrip';
-import { ShareReceiptModal } from './components/ShareReceiptModal';
 import { SkinSwitcher } from './components/SkinSwitcher';
 import { SurpriseRevealOverlay } from './components/SurpriseRevealOverlay';
 import { TimeTravelCard } from './components/TimeTravelCard';
 import { WalletMascot } from './components/WalletMascot';
-import { WelcomeGuideModal } from './components/WelcomeGuideModal';
 import { WorthItChatbot } from './components/WorthItChatbot';
+
+const BattleModeModal = lazy(() =>
+  import('./components/BattleModeModal').then((m) => ({ default: m.BattleModeModal }))
+);
+const BreakupLetterModal = lazy(() =>
+  import('./components/BreakupLetterModal').then((m) => ({ default: m.BreakupLetterModal }))
+);
+const BrokeDateModal = lazy(() =>
+  import('./components/BrokeDateModal').then((m) => ({ default: m.BrokeDateModal }))
+);
+const CrimeMugshotModal = lazy(() =>
+  import('./components/CrimeMugshotModal').then((m) => ({ default: m.CrimeMugshotModal }))
+);
+const CustomImpulseModal = lazy(() =>
+  import('./components/CustomImpulseModal').then((m) => ({ default: m.CustomImpulseModal }))
+);
+const CustomUnitModal = lazy(() =>
+  import('./components/CustomUnitModal').then((m) => ({ default: m.CustomUnitModal }))
+);
+const FakeUpdateOverlay = lazy(() =>
+  import('./components/FakeUpdateOverlay').then((m) => ({ default: m.FakeUpdateOverlay }))
+);
+const FreeDeliveryTrapModal = lazy(() =>
+  import('./components/FreeDeliveryTrapModal').then((m) => ({ default: m.FreeDeliveryTrapModal }))
+);
+const FriendRouletteModal = lazy(() =>
+  import('./components/FriendRouletteModal').then((m) => ({ default: m.FriendRouletteModal }))
+);
+const GravitySeesawModal = lazy(() =>
+  import('./components/GravitySeesawModal').then((m) => ({ default: m.GravitySeesawModal }))
+);
+const GroupPollModal = lazy(() =>
+  import('./components/GroupPollModal').then((m) => ({ default: m.GroupPollModal }))
+);
+const HostelSquadModal = lazy(() =>
+  import('./components/HostelSquadModal').then((m) => ({ default: m.HostelSquadModal }))
+);
+const ImpulseKundaliModal = lazy(() =>
+  import('./components/ImpulseKundaliModal').then((m) => ({ default: m.ImpulseKundaliModal }))
+);
+const IncomingCallModal = lazy(() =>
+  import('./components/IncomingCallModal').then((m) => ({ default: m.IncomingCallModal }))
+);
+const LeaderboardModal = lazy(() =>
+  import('./components/LeaderboardModal').then((m) => ({ default: m.LeaderboardModal }))
+);
+const LocationUnlockModal = lazy(() =>
+  import('./components/LocationUnlockModal').then((m) => ({ default: m.LocationUnlockModal }))
+);
+const MathLockModal = lazy(() =>
+  import('./components/MathLockModal').then((m) => ({ default: m.MathLockModal }))
+);
+const NeedItCaptchaModal = lazy(() =>
+  import('./components/NeedItCaptchaModal').then((m) => ({ default: m.NeedItCaptchaModal }))
+);
+const PaydaySniperModal = lazy(() =>
+  import('./components/PaydaySniperModal').then((m) => ({ default: m.PaydaySniperModal }))
+);
+const PhysicsPitModal = lazy(() =>
+  import('./components/PhysicsPitModal').then((m) => ({ default: m.PhysicsPitModal }))
+);
+const PolygraphModal = lazy(() =>
+  import('./components/PolygraphModal').then((m) => ({ default: m.PolygraphModal }))
+);
+const RegretWrappedModal = lazy(() =>
+  import('./components/RegretWrappedModal').then((m) => ({ default: m.RegretWrappedModal }))
+);
+const ShareReceiptModal = lazy(() =>
+  import('./components/ShareReceiptModal').then((m) => ({ default: m.ShareReceiptModal }))
+);
+const WelcomeGuideModal = lazy(() =>
+  import('./components/WelcomeGuideModal').then((m) => ({ default: m.WelcomeGuideModal }))
+);
 import { INR_PER_USD, MODES, QUICK_CHIPS, SECRET_MODE, SURPRISE_PRESETS } from './data/units';
 import { getSavedUserLocation, hasSavedUserLocation } from './utils/communityApi';
 import { getCurrentUser } from './utils/leaderboard';
@@ -261,6 +313,7 @@ export default function App() {
       return false;
     }
   });
+  const [funToolsTab, setFunToolsTab] = useState('all'); // 'all' | 'games' | 'pranks'
 
   // Enhancements: Daily Streak & Badges, Challenge Banner, Link Extractor, Regret Wrapped
   const [streakState, setStreakState] = useState(() => getStreakState());
@@ -1553,222 +1606,279 @@ export default function App() {
           </motion.div>
         </section>
 
+        {/* Dream Goal Bar + Harmless Cart Builder + Daily Dilemma */}
+        <DreamGoalBar
+          totalSavedInr={totalSavedInr}
+          currency={currency}
+          inrPerUsd={INR_PER_USD}
+          accent={activeMode.accent}
+        />
+
+        <CartBuilderStrip
+          currency={currency}
+          inrPerUsd={INR_PER_USD}
+          accent={activeMode.accent}
+          onApplyCart={(label, totalInr) => {
+            setItemName(label);
+            setActiveChipId(null);
+            setPriceInput(
+              currency === 'INR'
+                ? String(Math.round(totalInr))
+                : String(Math.max(1, Math.round(totalInr / INR_PER_USD)))
+            );
+          }}
+        />
+
+        <DailyDilemmaCard
+          accent={activeMode.accent}
+          currency={currency}
+          inrPerUsd={INR_PER_USD}
+          onSaveMoney={handleSaveMoney}
+        />
+
         {/* Standalone Neo-Brutalist Workshop: Fun Tools & Chaos Traps */}
         <section className="mt-6">
-          <div className="rounded-3xl fun-tools-deck border-2 border-[#18181B] px-4 py-4 sm:px-6 sm:py-5 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                style={{ backgroundColor: activeMode.accent }}
-                className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[#18181B] border-2 border-[#18181B] text-[11px] sm:text-xs font-black tracking-wider uppercase shadow-brutal-sm"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#18181B] animate-pulse" />
-                <span>⚡ FUN TOOLS &amp; CHAOS TRAPS</span>
-              </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-white border-2 border-[#18181B] text-[10px] font-black tracking-wider text-[#18181B]">
-                MINI-GAMES • PRANKS • SQUADS
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-              <motion.button
-                type="button"
-                onClick={() => {
+          {(() => {
+            const tools = [
+              {
+                id: 'squad',
+                cat: 'pranks',
+                hot: true,
+                label: '🏠 Hostel Squad',
+                bg: '',
+                useAccent: true,
+                action: () => {
                   playPop();
                   setShowSquadModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                style={{ backgroundColor: activeMode.accent }}
-                className="px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
-              >
-                🏠 Hostel Squad
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'polygraph',
+                cat: 'games',
+                hot: true,
+                label: '🫀 Lie Detector',
+                bg: 'bg-emerald-200 text-[#18181B]',
+                action: () => {
                   playPop();
-                  setShowRouletteModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-amber-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🎡 Friend Roulette
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setShowMugshotModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-sky-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                📸 Crime Mugshot
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setShowBrokeDateModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-emerald-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                📅 Broke Date
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setShowDeliveryTrapModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-amber-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🚚 Free Delivery Trap
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setShowKundaliModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-rose-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🪐 Impulse Kundali
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                  setShowPolygraphModal(true);
+                },
+              },
+              {
+                id: 'seesaw',
+                cat: 'pranks',
+                hot: true,
+                label: '⚖️ Need-It Seesaw',
+                bg: 'bg-emerald-200 text-[#18181B]',
+                action: () => {
                   playPop();
                   setShowSeesawModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-emerald-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                ⚖️ Need-It Seesaw
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'roulette',
+                cat: 'games',
+                label: '🎡 Friend Roulette',
+                bg: 'bg-amber-200 text-[#18181B]',
+                action: () => {
+                  playPop();
+                  setShowRouletteModal(true);
+                },
+              },
+              {
+                id: 'mugshot',
+                cat: 'pranks',
+                label: '📸 Crime Mugshot',
+                bg: 'bg-sky-200 text-[#18181B]',
+                action: () => {
+                  playPop();
+                  setShowMugshotModal(true);
+                },
+              },
+              {
+                id: 'brokedate',
+                cat: 'games',
+                label: '📅 Broke Date',
+                bg: 'bg-emerald-200 text-[#18181B]',
+                action: () => {
+                  playPop();
+                  setShowBrokeDateModal(true);
+                },
+              },
+              {
+                id: 'delivery',
+                cat: 'pranks',
+                label: '🚚 Free Delivery Trap',
+                bg: 'bg-amber-200 text-[#18181B]',
+                action: () => {
+                  playPop();
+                  setShowDeliveryTrapModal(true);
+                },
+              },
+              {
+                id: 'kundali',
+                cat: 'pranks',
+                label: '🪐 Impulse Kundali',
+                bg: 'bg-rose-200 text-[#18181B]',
+                action: () => {
+                  playPop();
+                  setShowKundaliModal(true);
+                },
+              },
+              {
+                id: 'mathlock',
+                cat: 'games',
+                label: '🧮 Math Lock',
+                bg: 'bg-sky-200 text-[#18181B]',
+                action: () => {
                   playPop();
                   setShowMathLockModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-sky-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🧮 Math Lock
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'fakeupdate',
+                cat: 'pranks',
+                label: '💻 Buy Anyway (Update)',
+                bg: 'bg-rose-500 text-white',
+                action: () => {
                   stopRingtone();
                   playPop();
                   setShowFakeUpdate(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-rose-500 text-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                💻 Buy Anyway (Update)
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'wrapped',
+                cat: 'games',
+                label: '📊 Regret Wrapped',
+                bg: 'bg-white text-[#18181B]',
+                action: () => {
                   playPop();
                   setShowWrappedModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-white text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                📊 Regret Wrapped
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setShowPolygraphModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-emerald-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🫀 Lie Detector
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'breakup',
+                cat: 'pranks',
+                label: '💔 Breakup Letter',
+                bg: 'bg-rose-200 text-[#18181B]',
+                action: () => {
                   playPop();
                   setShowBreakupModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-rose-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                💔 Breakup Letter
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'vault',
+                cat: 'games',
+                label: `🤝 24h Vault${vaultCount > 0 ? ` (${vaultCount})` : ''}`,
+                bg: 'bg-sky-200 text-[#18181B]',
+                action: () => {
                   playPop();
                   setShowVaultModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-sky-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🤝 24h Vault{vaultCount > 0 ? ` (${vaultCount})` : ''}
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'sniper',
+                cat: 'games',
+                label: '🎯 Payday Sniper',
+                bg: 'bg-amber-200 text-[#18181B]',
+                action: () => {
                   playZap();
                   setShowPaydayModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-amber-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🎯 Payday Sniper
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                id: 'poll',
+                cat: 'pranks',
+                label: '🆚 Group Poll',
+                bg: 'bg-white text-[#18181B]',
+                action: () => {
                   playZap();
                   setInitialPollId(null);
                   setShowPollModal(true);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ scale: 0.96 }}
-                className="px-3.5 py-2 rounded-xl bg-white text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
-              >
-                🆚 Group Poll
-              </motion.button>
-            </div>
-          </div>
+                },
+              },
+            ];
+
+            const visibleTools =
+              funToolsTab === 'all' ? tools : tools.filter((t) => t.cat === funToolsTab);
+
+            return (
+              <div className="rounded-3xl fun-tools-deck border-2 border-[#18181B] px-4 py-4 sm:px-6 sm:py-5 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    style={{ backgroundColor: activeMode.accent }}
+                    className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[#18181B] border-2 border-[#18181B] text-[11px] sm:text-xs font-black tracking-wider uppercase shadow-brutal-sm"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#18181B] animate-pulse" />
+                    <span>⚡ FUN TOOLS &amp; CHAOS TRAPS</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                    <div className="inline-flex flex-wrap justify-center p-0.5 rounded-2xl sm:rounded-full bg-white border-2 border-[#18181B] gap-0.5 max-w-full">
+                      {[
+                        { id: 'all', label: '🔥 All (15)' },
+                        { id: 'games', label: '🎮 Games & Reality' },
+                        { id: 'pranks', label: '🧪 Pranks & Social' },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            playSwitch();
+                            setFunToolsTab(tab.id);
+                          }}
+                          style={
+                            funToolsTab === tab.id ? { backgroundColor: activeMode.accent } : undefined
+                          }
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-black cursor-pointer transition-colors ${
+                            funToolsTab === tab.id ? 'border border-[#18181B]' : 'text-zinc-600'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <motion.button
+                      type="button"
+                      onClick={() => {
+                        const pick = tools[Math.floor(Math.random() * tools.length)];
+                        playZap();
+                        pick.action();
+                      }}
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="px-3 py-1 rounded-full bg-[#18181B] text-white border-2 border-[#18181B] shadow-brutal-sm text-[11px] font-black cursor-pointer"
+                    >
+                      🎲 Spin Random
+                    </motion.button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                  {visibleTools.map((tool) => (
+                    <motion.button
+                      key={tool.id}
+                      type="button"
+                      onClick={tool.action}
+                      whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                      whileTap={{ scale: 0.96 }}
+                      style={tool.useAccent ? { backgroundColor: activeMode.accent } : undefined}
+                      className={`relative px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer ${
+                        tool.useAccent ? 'text-[#18181B]' : tool.bg
+                      }`}
+                    >
+                      {tool.label}
+                      {tool.hot && (
+                        <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                          HOT
+                        </span>
+                      )}
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </section>
 
         {/* Mode Switcher (Animated Segmented Pills) + Add Custom Unit Button */}
@@ -2103,6 +2213,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      <Suspense fallback={null}>
       <AnimatePresence>
         {showCustomModal && (
           <CustomUnitModal
@@ -2481,6 +2592,7 @@ export default function App() {
           />
         )}
       </AnimatePresence>
+      </Suspense>
     </motion.div>
   );
 }

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Trash2 } from 'lucide-react';
+import { Check, Copy, Trash2 } from 'lucide-react';
+import { playPop } from '../utils/sound';
 import { RollingNumber } from './RollingNumber';
 
 const MAX_CLUSTER_ICONS = 15;
@@ -31,6 +32,20 @@ export function ConversionCard({
     ? unit.customRoast ||
       `You could literally get ${roundedForRoast.toLocaleString('en-IN')} ${unit.title} instead of ${itemName || 'this'}.`
     : unit.roast(roundedForRoast, itemName);
+
+  const [copiedRoast, setCopiedRoast] = useState(false);
+
+  const handleCopyRoast = async () => {
+    playPop();
+    const shareText = `My ${itemName?.trim() || 'impulse'} = ${roundedForRoast.toLocaleString('en-IN')} ${unit.title} ${unit.emoji}\n"${roastText}" — WorthIt?`;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopiedRoast(true);
+      setTimeout(() => setCopiedRoast(false), 1500);
+    } catch {
+      // Ignore
+    }
+  };
 
   return (
     <motion.article
@@ -80,6 +95,24 @@ export function ConversionCard({
             <span className="px-2.5 py-1 rounded-full text-xs font-bold border-2 border-[#18181B] bg-[#FAFAFA] text-[#18181B]">
               1 = {unitCostDisplay}
             </span>
+            <button
+              type="button"
+              onClick={handleCopyRoast}
+              title="Copy roast to clipboard"
+              aria-label={`Copy ${unit.title} roast`}
+              className={`h-7 px-2 rounded-full border-2 border-[#18181B] flex items-center gap-1 text-[10px] font-black transition-colors cursor-pointer ${
+                copiedRoast ? 'bg-emerald-300 text-[#18181B]' : 'bg-white hover:bg-amber-50 text-[#18181B]'
+              }`}
+            >
+              {copiedRoast ? (
+                <>
+                  <Check className="w-3 h-3 stroke-[2.5]" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <Copy className="w-3 h-3 stroke-[2.5]" />
+              )}
+            </button>
             {unit.isCustom && onDeleteCustom && (
               <button
                 type="button"
