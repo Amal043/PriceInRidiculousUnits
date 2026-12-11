@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 import { BattleModeModal } from './components/BattleModeModal';
 import { BillionaireFlexBar } from './components/BillionaireFlexBar';
+import { BreakupLetterModal } from './components/BreakupLetterModal';
 import { BrokeDateModal } from './components/BrokeDateModal';
 import { BrokeOMeterLeaderboard } from './components/BrokeOMeterLeaderboard';
 import { ConversionCard } from './components/ConversionCard';
+import { CoolingVaultModal, getCoolingVaultItems } from './components/CoolingVaultModal';
 import { CrimeMugshotModal } from './components/CrimeMugshotModal';
 import { CustomImpulseModal } from './components/CustomImpulseModal';
 import { CustomUnitModal } from './components/CustomUnitModal';
@@ -38,7 +40,9 @@ import { LifeCostConverter } from './components/LifeCostConverter';
 import { MathLockModal } from './components/MathLockModal';
 import { NeedItCaptchaModal } from './components/NeedItCaptchaModal';
 import { PanicOverlay } from './components/PanicOverlay';
+import { PaydaySniperModal } from './components/PaydaySniperModal';
 import { PhysicsPitModal } from './components/PhysicsPitModal';
+import { PolygraphModal } from './components/PolygraphModal';
 import { RegretWrappedModal } from './components/RegretWrappedModal';
 import { RunawaySurpriseButton } from './components/RunawaySurpriseButton';
 import { SerialModeEffect } from './components/SerialModeEffect';
@@ -240,6 +244,14 @@ export default function App() {
   const [challengeBanner, setChallengeBanner] = useState(initial.challengeBanner);
   const [extractedLinkToast, setExtractedLinkToast] = useState(false);
   const [showWrappedModal, setShowWrappedModal] = useState(false);
+
+  // Polygraph, Breakup Letter, 24h Cooling Vault, Payday Sniper
+  const [showPolygraphModal, setShowPolygraphModal] = useState(false);
+  const [showBreakupModal, setShowBreakupModal] = useState(false);
+  const [showVaultModal, setShowVaultModal] = useState(false);
+  const [vaultCount, setVaultCount] = useState(() => getCoolingVaultItems().length);
+  const [showPaydayModal, setShowPaydayModal] = useState(false);
+  const autoBreakupTriggeredRef = useRef(false);
 
   const [customUnits, setCustomUnits] = useState(() => {
     try {
@@ -506,6 +518,22 @@ export default function App() {
 
     prevPriceTierRef.current = tier;
   }, [basePriceInInr, serialMode]);
+
+  // Auto-open Breakup Letter once when user enters/selects a very costly item (>= ₹25,000)
+  useEffect(() => {
+    if (basePriceInInr < 25000) {
+      autoBreakupTriggeredRef.current = false;
+      return;
+    }
+    if (!autoBreakupTriggeredRef.current && !isSpinning && !pendingReveal) {
+      const timer = setTimeout(() => {
+        autoBreakupTriggeredRef.current = true;
+        playAlarm();
+        setShowBreakupModal(true);
+      }, 650);
+      return () => clearTimeout(timer);
+    }
+  }, [basePriceInInr, isSpinning, pendingReveal]);
 
   const handleToggleSound = () => {
     const next = !isMuted;
@@ -1299,6 +1327,39 @@ export default function App() {
               {/* Kidney Exchange Rate Dark-Humor Badge (shown once cost is entered) */}
               {numericPrice > 0 && <KidneyRateBadge priceInInr={priceInInr} />}
 
+              {/* Costly Item Intervention Strip (>= ₹10,000) */}
+              {priceInInr >= 10000 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-3 rounded-2xl bg-rose-100 border-2 border-[#18181B] shadow-brutal-sm px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-2"
+                >
+                  <span className="text-xs font-black text-rose-700">
+                    🚨 COSTLY ITEM ALERT:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPop();
+                      setShowPolygraphModal(true);
+                    }}
+                    className="px-3 py-1 rounded-xl bg-white hover:bg-zinc-50 border-2 border-[#18181B] text-xs font-extrabold text-[#18181B] cursor-pointer"
+                  >
+                    🫀 Take Lie Detector
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPop();
+                      setShowBreakupModal(true);
+                    }}
+                    className="px-3 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white border-2 border-[#18181B] text-xs font-extrabold cursor-pointer"
+                  >
+                    💔 Read Bank Breakup Letter
+                  </button>
+                </motion.div>
+              )}
+
               {/* Expanded Quick-Fill Impulse Chips + Add My Impulse */}
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                 {allQuickChips.map((chip) => {
@@ -1560,6 +1621,58 @@ export default function App() {
                   className="px-3.5 py-2 rounded-xl bg-cyan-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
                 >
                   📊 Regret Wrapped
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setShowPolygraphModal(true);
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="px-3.5 py-2 rounded-xl bg-teal-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
+                >
+                  🫀 Lie Detector
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setShowBreakupModal(true);
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="px-3.5 py-2 rounded-xl bg-fuchsia-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
+                >
+                  💔 Breakup Letter
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setShowVaultModal(true);
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="px-3.5 py-2 rounded-xl bg-indigo-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
+                >
+                  🤝 24h Vault{vaultCount > 0 ? ` (${vaultCount})` : ''}
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setShowPaydayModal(true);
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="px-3.5 py-2 rounded-xl bg-yellow-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
+                >
+                  🎯 Payday Sniper
                 </motion.button>
               </div>
             </div>
@@ -2103,6 +2216,68 @@ export default function App() {
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onClose={() => setShowWrappedModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPolygraphModal && (
+          <PolygraphModal
+            key="polygraph-modal"
+            itemName={itemName}
+            numericPrice={displayedNumericPrice}
+            priceInInr={priceInInr}
+            currency={currency}
+            accent={activeMode.accent}
+            onSaveMoney={handleSaveMoney}
+            onClose={() => setShowPolygraphModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showBreakupModal && (
+          <BreakupLetterModal
+            key="breakup-letter-modal"
+            currentUser={currentUser}
+            itemName={itemName}
+            numericPrice={displayedNumericPrice}
+            priceInInr={priceInInr}
+            currency={currency}
+            accent={activeMode.accent}
+            onSaveMoney={handleSaveMoney}
+            onClose={() => setShowBreakupModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showVaultModal && (
+          <CoolingVaultModal
+            key="cooling-vault-modal"
+            itemName={itemName}
+            priceInInr={priceInInr}
+            currency={currency}
+            inrPerUsd={INR_PER_USD}
+            accent={activeMode.accent}
+            onSaveMoney={handleSaveMoney}
+            onVaultCountChange={setVaultCount}
+            onClose={() => setShowVaultModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPaydayModal && (
+          <PaydaySniperModal
+            key="payday-sniper-modal"
+            itemName={itemName}
+            priceInInr={priceInInr}
+            currency={currency}
+            inrPerUsd={INR_PER_USD}
+            accent={activeMode.accent}
+            onSaveMoney={handleSaveMoney}
+            onClose={() => setShowPaydayModal(false)}
           />
         )}
       </AnimatePresence>

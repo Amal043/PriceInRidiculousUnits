@@ -119,7 +119,11 @@ const INTENTS = [
       `• **🪐 Impulse Kundali:** 36-Guna astrology matchmaker for your cart.\n` +
       `• **⚖️ Need-It Seesaw:** Physics-cursed slider where gravity fights you (funniest chaos trap!).\n` +
       `• **🧮 Math Lock:** 3-question speed test (with an impossible Q3 troll).\n` +
-      `• **💻 Buy Anyway (Update):** Fake Windows Update that deletes your impulse!`,
+      `• **💻 Buy Anyway (Update):** Fake Windows Update that deletes your impulse!\n` +
+      `• **🫀 Lie Detector:** Hold the ECG scanner for 3s to test if you actually need it.\n` +
+      `• **💔 Breakup Letter:** Downloadable breakup letter from your Savings Account.\n` +
+      `• **🤝 24h Vault:** Lock an impulse for 24h and earn a 2× bonus if you cancel!\n` +
+      `• **🎯 Payday Sniper:** Enter your real bank balance to see your daily survival budget until payday.`,
   },
   {
     id: 'india_feed',
