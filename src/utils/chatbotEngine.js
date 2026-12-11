@@ -123,7 +123,9 @@ const INTENTS = [
       `• **🫀 Lie Detector:** Hold the ECG scanner for 3s to test if you actually need it.\n` +
       `• **💔 Breakup Letter:** Downloadable breakup letter from your Savings Account.\n` +
       `• **🤝 24h Vault:** Lock an impulse for 24h and earn a 2× bonus if you cancel!\n` +
-      `• **🎯 Payday Sniper:** Enter your real bank balance to see your daily survival budget until payday.`,
+      `• **🎯 Payday Sniper:** Enter your real bank balance to see your daily survival budget until payday.\n` +
+      `• **🆚 Group Poll:** Create a live MongoDB poll link for WhatsApp friends to vote Buy It vs Save Your Money!\n` +
+      `• **🌙 2 AM Danger Zone & 📉 Economy Ticker:** Auto-activates 11 PM–4 AM with 2× Guilt + live Personal Economy ticker.`,
   },
   {
     id: 'india_feed',

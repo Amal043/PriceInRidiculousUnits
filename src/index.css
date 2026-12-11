@@ -205,3 +205,19 @@ html[data-theme='win95'] .rgb-fun-tools-wrapper {
   border-radius: 0px !important;
 }
 
+/* =========================================================
+   PERSONAL ECONOMY STOCK TICKER
+   ========================================================= */
+@keyframes tickerScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  animation: tickerScroll 26s linear infinite;
+}
+

@@ -24,11 +24,14 @@ import { CoolingVaultModal, getCoolingVaultItems } from './components/CoolingVau
 import { CrimeMugshotModal } from './components/CrimeMugshotModal';
 import { CustomImpulseModal } from './components/CustomImpulseModal';
 import { CustomUnitModal } from './components/CustomUnitModal';
+import { DangerZoneBanner } from './components/DangerZoneBanner';
+import { EconomyTicker } from './components/EconomyTicker';
 import { FakeUpdateOverlay } from './components/FakeUpdateOverlay';
 import { FreeDeliveryTrapModal } from './components/FreeDeliveryTrapModal';
 import { FriendRouletteModal } from './components/FriendRouletteModal';
 import { GravityMeltdown } from './components/GravityMeltdown';
 import { GravitySeesawModal } from './components/GravitySeesawModal';
+import { GroupPollModal } from './components/GroupPollModal';
 import { GuiltMeter } from './components/GuiltMeter';
 import { HostelSquadModal } from './components/HostelSquadModal';
 import { ImpulseKundaliModal } from './components/ImpulseKundaliModal';
@@ -101,6 +104,7 @@ function getInitialStateFromUrl() {
     };
   }
   const params = new URLSearchParams(window.location.search);
+  const pollParam = (params.get('poll') || '').trim().slice(0, 12);
   const isSharedOrChallenge =
     params.get('share') === '1' || params.get('challenge') === '1';
 
@@ -118,6 +122,7 @@ function getInitialStateFromUrl() {
       mode: 'college',
       chipId: null,
       challengeBanner: null,
+      pollId: pollParam || null,
     };
   }
 
@@ -252,6 +257,17 @@ export default function App() {
   const [vaultCount, setVaultCount] = useState(() => getCoolingVaultItems().length);
   const [showPaydayModal, setShowPaydayModal] = useState(false);
   const autoBreakupTriggeredRef = useRef(false);
+
+  // Economy Ticker, 2 AM Danger Zone, Live Group Poll
+  const [testDangerZone, setTestDangerZone] = useState(false);
+  const [showPollModal, setShowPollModal] = useState(Boolean(initial.pollId));
+  const [initialPollId, setInitialPollId] = useState(initial.pollId || null);
+
+  const isNaturalNightDanger = useMemo(() => {
+    const hr = new Date().getHours();
+    return hr >= 23 || hr < 4;
+  }, []);
+  const isDangerZoneActive = isNaturalNightDanger || testDangerZone;
 
   const [customUnits, setCustomUnits] = useState(() => {
     try {
@@ -912,6 +928,14 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* Live Scrolling Personal Economy Stock Ticker */}
+      <EconomyTicker
+        priceInInr={priceInInr}
+        totalSavedInr={totalSavedInr}
+        itemName={itemName}
+        accent={activeMode.accent}
+      />
+
       {/* Subtle Neo-Brutalist top accent bar */}
       <motion.div
         animate={{ backgroundColor: activeMode.accent }}
@@ -1002,6 +1026,23 @@ export default function App() {
                 )}
               </AnimatePresence>
             </div>
+
+            {/* 2 AM Danger Zone Toggle */}
+            <motion.button
+              type="button"
+              onClick={() => {
+                playPop();
+                setTestDangerZone((d) => !d);
+              }}
+              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+              title="Toggle 2 AM Danger Zone Mode (auto-active 11 PM - 4 AM)"
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold cursor-pointer ${
+                isDangerZoneActive ? 'bg-rose-500 text-white' : 'bg-white text-[#18181B]'
+              }`}
+            >
+              <span>🌙 2 AM</span>
+            </motion.button>
 
             {/* Indian Daily Soap Serial Mode Toggle */}
             <motion.button
@@ -1158,6 +1199,17 @@ export default function App() {
             </motion.button>
           </div>
         </header>
+
+        {/* 2 AM Danger Zone Auto-Lock Banner */}
+        <AnimatePresence>
+          {isDangerZoneActive && (
+            <DangerZoneBanner
+              isActive={isDangerZoneActive}
+              priceInInr={priceInInr}
+              onDisableTest={testDangerZone ? () => setTestDangerZone(false) : null}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Split & Roast Challenge Banner */}
         <AnimatePresence>
@@ -1674,6 +1726,20 @@ export default function App() {
                 >
                   🎯 Payday Sniper
                 </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setInitialPollId(null);
+                    setShowPollModal(true);
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="px-3.5 py-2 rounded-xl bg-teal-200 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
+                >
+                  🆚 Group Poll
+                </motion.button>
               </div>
             </div>
           </div>
@@ -1800,10 +1866,10 @@ export default function App() {
             {/* Billionaire Earn-Time Flex Bar */}
             <BillionaireFlexBar priceInInr={priceInInr} accent={activeMode.accent} />
 
-            {/* Live Impulse Guilt Meter */}
+            {/* Live Impulse Guilt Meter (2x multiplier during 2 AM Danger Zone) */}
             <div className="meltdown-target meltdown-guilt">
               <GuiltMeter
-                priceInInr={priceInInr}
+                priceInInr={isDangerZoneActive ? priceInInr * 2 : priceInInr}
                 modeId={activeMode.id}
                 itemName={itemName.trim()}
                 guiltOverride={activeEasterEgg?.guiltOverride || null}
@@ -2278,6 +2344,25 @@ export default function App() {
             accent={activeMode.accent}
             onSaveMoney={handleSaveMoney}
             onClose={() => setShowPaydayModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPollModal && (
+          <GroupPollModal
+            key="group-poll-modal"
+            initialPollId={initialPollId}
+            itemName={itemName}
+            priceInInr={priceInInr}
+            currency={currency}
+            inrPerUsd={INR_PER_USD}
+            accent={activeMode.accent}
+            currentUser={currentUser}
+            onClose={() => {
+              setShowPollModal(false);
+              setInitialPollId(null);
+            }}
           />
         )}
       </AnimatePresence>

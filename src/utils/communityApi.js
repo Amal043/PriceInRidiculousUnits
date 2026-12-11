@@ -272,3 +272,100 @@ export async function logSquadResist({ code, memberName, amountInINR }) {
   writeDemoSquads(map);
   return { squad, isDemo: true };
 }
+
+// Group Polls API with localStorage fallback (zero fake votes)
+const LOCAL_POLLS_KEY = 'worthit_local_polls_v1';
+
+function readLocalPolls() {
+  try {
+    const raw = localStorage.getItem(LOCAL_POLLS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalPolls(map) {
+  try {
+    localStorage.setItem(LOCAL_POLLS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore
+  }
+}
+
+export async function createGroupPoll({ item, priceInINR, currency, creator }) {
+  try {
+    const res = await fetch('/api/polls', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item, priceInINR, currency, creator }),
+    });
+    if (res.status !== 404 && res.status !== 500) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: data.error || 'Could not create poll.' };
+      return { poll: data.poll, isDemo: false };
+    }
+  } catch {
+    // Fallback
+  }
+
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let pollId = '';
+  for (let i = 0; i < 6; i++) pollId += chars[Math.floor(Math.random() * chars.length)];
+  const poll = {
+    pollId,
+    item: item || 'Impulse Purchase',
+    priceInINR: Math.round(priceInINR),
+    currency,
+    creator: creator || 'A Friend',
+    buyVotes: 0,
+    saveVotes: 0,
+    createdAt: new Date().toISOString(),
+  };
+  const map = readLocalPolls();
+  map[pollId] = poll;
+  writeLocalPolls(map);
+  return { poll, isDemo: true };
+}
+
+export async function fetchGroupPoll(pollId) {
+  const cleanId = String(pollId || '').trim().toLowerCase();
+  try {
+    const res = await fetch(`/api/polls?pollId=${encodeURIComponent(cleanId)}`);
+    if (res.status !== 404 && res.status !== 500) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: data.error || 'Poll not found.' };
+      return { poll: data.poll, isDemo: false };
+    }
+  } catch {
+    // Fallback
+  }
+  const map = readLocalPolls();
+  if (!map[cleanId]) return { error: 'Poll not found.' };
+  return { poll: map[cleanId], isDemo: true };
+}
+
+export async function voteGroupPoll({ pollId, vote }) {
+  const cleanId = String(pollId || '').trim().toLowerCase();
+  try {
+    const res = await fetch('/api/polls', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pollId: cleanId, vote }),
+    });
+    if (res.status !== 404 && res.status !== 500) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: data.error || 'Could not record vote.' };
+      return { poll: data.poll, isDemo: false };
+    }
+  } catch {
+    // Fallback
+  }
+  const map = readLocalPolls();
+  const poll = map[cleanId];
+  if (!poll) return { error: 'Poll not found.' };
+  if (vote === 'buy') poll.buyVotes += 1;
+  else poll.saveVotes += 1;
+  writeLocalPolls(map);
+  return { poll, isDemo: true };
+}
