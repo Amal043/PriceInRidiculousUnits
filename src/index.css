@@ -169,40 +169,26 @@ html[data-collapsed='true'] footer {
 }
 
 /* =========================================================
-   PHASE 14: ANIMATED MOVING RGB BORDER FOR FUN TOOLS
+   FUN TOOLS & CHAOS TRAPS DECK (NEO-BRUTALIST)
    ========================================================= */
-@keyframes rgbBorderShift {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+.fun-tools-deck {
+  background-color: #fffdf7;
+  background-image: radial-gradient(rgba(24, 24, 27, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+  box-shadow: 6px 6px 0px #18181b;
 }
 
-.rgb-fun-tools-wrapper {
-  background: linear-gradient(
-    90deg,
-    #06b6d4,
-    #ec4899,
-    #facc15,
-    #84cc16,
-    #06b6d4
-  );
-  background-size: 300% 300%;
-  animation: rgbBorderShift 5s ease infinite;
-  box-shadow: 0 0 18px rgba(6, 182, 212, 0.28), 4px 4px 0px #18181b;
+html[data-theme='hacker'] .fun-tools-deck {
+  background-color: #0a110a !important;
+  background-image: radial-gradient(rgba(0, 255, 65, 0.12) 1px, transparent 1px) !important;
+  box-shadow: 0 0 20px rgba(0, 255, 65, 0.25), 4px 4px 0px #00ff41 !important;
 }
 
-html[data-theme='hacker'] .rgb-fun-tools-wrapper {
-  box-shadow: 0 0 20px rgba(0, 255, 65, 0.35), 3px 3px 0px #00ff41 !important;
-}
-
-html[data-theme='win95'] .rgb-fun-tools-wrapper {
+html[data-theme='win95'] .fun-tools-deck {
+  background-color: #c0c0c0 !important;
+  background-image: none !important;
   border-radius: 0px !important;
+  box-shadow: inset 2px 2px 0px #ffffff, inset -2px -2px 0px #808080, 3px 3px 0px #000000 !important;
 }
 
 /* =========================================================

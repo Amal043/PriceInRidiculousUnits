@@ -1,53 +1,41 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { MapPin, Trophy } from 'lucide-react';
-import {
-  fetchBrokeOMeter,
-  getSavedUserLocation,
-  saveUserLocation,
-} from '../utils/communityApi';
+import { Lock, MapPin, Trophy, Unlock } from 'lucide-react';
+import { fetchBrokeOMeter } from '../utils/communityApi';
 import { playPop, playSwitch } from '../utils/sound';
 
-export function BrokeOMeterLeaderboard({ accent, currency, inrPerUsd, refreshToken }) {
+export function BrokeOMeterLeaderboard({
+  accent,
+  currency,
+  inrPerUsd,
+  refreshToken,
+  userLocation,
+  isLocationUnlocked,
+  onRequestUnlock,
+}) {
   const [tab, setTab] = useState('city'); // 'city' | 'college'
   const [rankings, setRankings] = useState([]);
-  const [isDemo, setIsDemo] = useState(false);
-
-  const [location, setLocation] = useState(() => getSavedUserLocation());
-  const [editingLoc, setEditingLoc] = useState(false);
-  const [cityInput, setCityInput] = useState(location.city || '');
-  const [collegeInput, setCollegeInput] = useState(location.college || '');
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!isLocationUnlocked) return;
     let active = true;
-    fetchBrokeOMeter(tab).then(({ rankings: list, isDemo: demo }) => {
+    fetchBrokeOMeter(tab).then(({ rankings: list, error: err }) => {
       if (active) {
         setRankings(list);
-        setIsDemo(demo);
+        setError(err || '');
       }
     });
     return () => {
       active = false;
     };
-  }, [tab, refreshToken]);
+  }, [tab, refreshToken, isLocationUnlocked]);
 
   const formatMoney = (inr) => {
     if (currency === 'USD') {
       return `$${Math.round(inr / inrPerUsd).toLocaleString('en-IN')}`;
     }
     return `₹${Math.round(inr).toLocaleString('en-IN')}`;
-  };
-
-  const handleSaveLocation = (e) => {
-    e.preventDefault();
-    playPop();
-    const next = {
-      city: cityInput.trim() || 'India',
-      college: collegeInput.trim(),
-    };
-    saveUserLocation(next);
-    setLocation(next);
-    setEditingLoc(false);
   };
 
   const maxSaved = rankings.length > 0 ? Math.max(1, rankings[0].totalSaved) : 1;
@@ -72,126 +60,132 @@ export function BrokeOMeterLeaderboard({ accent, currency, inrPerUsd, refreshTok
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {isDemo && (
-            <span className="px-2.5 py-1 rounded-full bg-amber-100 border-2 border-[#18181B] text-[10px] font-extrabold">
-              Local Demo Mode
-            </span>
-          )}
-
+        {isLocationUnlocked && (
           <button
             type="button"
             onClick={() => {
               playPop();
-              setEditingLoc((v) => !v);
+              onRequestUnlock?.();
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAFAFA] hover:bg-zinc-100 border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>
-              {location.city}
-              {location.college ? ` • ${location.college}` : ''}
+              {userLocation.city}, {userLocation.state}
+              {userLocation.college ? ` • ${userLocation.college}` : ''}
             </span>
           </button>
-        </div>
+        )}
       </div>
 
-      {/* Inline City / College Editor */}
-      {editingLoc && (
-        <form
-          onSubmit={handleSaveLocation}
-          className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 flex flex-wrap items-center gap-2"
-        >
-          <input
-            type="text"
-            value={cityInput}
-            onChange={(e) => setCityInput(e.target.value)}
-            placeholder="Your City (e.g. Pune)"
-            className="flex-1 min-w-[130px] px-3 py-1.5 rounded-xl border-2 border-[#18181B] bg-white text-xs font-bold focus:outline-none"
-          />
-          <input
-            type="text"
-            value={collegeInput}
-            onChange={(e) => setCollegeInput(e.target.value)}
-            placeholder="Your College (e.g. COEP Pune)"
-            className="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl border-2 border-[#18181B] bg-white text-xs font-bold focus:outline-none"
-          />
-          <button
-            type="submit"
+      {!isLocationUnlocked ? (
+        <div className="rounded-2xl bg-[#FAFAFA] border-2 border-dashed border-[#18181B] p-6 sm:p-8 text-center space-y-3">
+          <div
             style={{ backgroundColor: accent }}
-            className="px-4 py-1.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+            className="w-12 h-12 rounded-2xl border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center mx-auto"
           >
-            Save Location
-          </button>
-        </form>
-      )}
-
-      {/* Chunky Neo-Brutalist Toggle Tabs */}
-      <div className="inline-flex p-1 rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] gap-1">
-        <button
-          type="button"
-          onClick={() => {
-            playSwitch();
-            setTab('city');
-          }}
-          style={tab === 'city' ? { backgroundColor: accent } : undefined}
-          className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors ${
-            tab === 'city' ? 'border-2 border-[#18181B] shadow-brutal-sm' : 'text-zinc-600'
-          }`}
-        >
-          🏙️ City vs. City
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            playSwitch();
-            setTab('college');
-          }}
-          style={tab === 'college' ? { backgroundColor: accent } : undefined}
-          className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors ${
-            tab === 'college' ? 'border-2 border-[#18181B] shadow-brutal-sm' : 'text-zinc-600'
-          }`}
-        >
-          🎓 College vs. College
-        </button>
-      </div>
-
-      {/* Top 10 Ranked Bars */}
-      {rankings.length === 0 ? (
-        <div className="py-6 text-center text-xs font-bold text-zinc-500">
-          No resisted impulses logged for this category yet—post one above!
+            <Lock className="w-6 h-6 stroke-[2.5] text-[#18181B]" />
+          </div>
+          <div className="space-y-1">
+            <h4 className="text-base font-black text-[#18181B]">
+              Broke-O-Meter Leaderboard is Locked
+            </h4>
+            <p className="text-xs sm:text-sm font-bold text-zinc-600 max-w-md mx-auto">
+              Unlock with your <strong>City, State &amp; College</strong> to compare real savings
+              rankings across India!
+            </p>
+          </div>
+          <motion.button
+            type="button"
+            onClick={() => {
+              playPop();
+              onRequestUnlock?.();
+            }}
+            whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+            whileTap={{ scale: 0.96 }}
+            style={{ backgroundColor: accent }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs sm:text-sm font-black text-[#18181B] cursor-pointer"
+          >
+            <Unlock className="w-4 h-4 stroke-[2.5]" />
+            <span>Unlock with My Location 📍</span>
+          </motion.button>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {rankings.map((row, idx) => {
-            const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-            const widthPct = Math.max(8, Math.round((row.totalSaved / maxSaved) * 100));
+        <>
+          {/* Chunky Neo-Brutalist Toggle Tabs */}
+          <div className="inline-flex p-1 rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                playSwitch();
+                setTab('city');
+              }}
+              style={tab === 'city' ? { backgroundColor: accent } : undefined}
+              className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors ${
+                tab === 'city' ? 'border-2 border-[#18181B] shadow-brutal-sm' : 'text-zinc-600'
+              }`}
+            >
+              🏙️ City vs. City
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSwitch();
+                setTab('college');
+              }}
+              style={tab === 'college' ? { backgroundColor: accent } : undefined}
+              className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-colors ${
+                tab === 'college' ? 'border-2 border-[#18181B] shadow-brutal-sm' : 'text-zinc-600'
+              }`}
+            >
+              🎓 College vs. College
+            </button>
+          </div>
 
-            return (
-              <div key={row.name} className="space-y-1">
-                <div className="flex items-center justify-between text-xs font-extrabold">
-                  <span>
-                    <span className="mr-1.5">{medal}</span>
-                    {row.name}{' '}
-                    <span className="text-zinc-500 font-bold">
-                      ({row.resistsCount} {row.resistsCount === 1 ? 'resist' : 'resists'})
-                    </span>
-                  </span>
-                  <span className="font-mono font-black">{formatMoney(row.totalSaved)} saved</span>
-                </div>
-                <div className="h-3.5 w-full rounded-lg bg-zinc-100 border-2 border-[#18181B] overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${widthPct}%` }}
-                    transition={{ type: 'spring', stiffness: 200, damping: 24 }}
-                    style={{ backgroundColor: accent }}
-                    className="h-full border-r-2 border-[#18181B]"
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          {error && (
+            <div className="rounded-xl bg-amber-50 border-2 border-[#18181B] px-3 py-2 text-xs font-extrabold text-[#18181B]">
+              ⚠️ {error}
+            </div>
+          )}
+
+          {/* Top 10 Ranked Bars */}
+          {rankings.length === 0 ? (
+            <div className="py-6 text-center text-xs font-bold text-zinc-500">
+              No resisted impulses logged for this category yet—post one in the Live Feed above!
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {rankings.map((row, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                const widthPct = Math.max(8, Math.round((row.totalSaved / maxSaved) * 100));
+
+                return (
+                  <div key={row.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs font-extrabold">
+                      <span>
+                        <span className="mr-1.5">{medal}</span>
+                        {row.name}{' '}
+                        <span className="text-zinc-500 font-bold">
+                          ({row.resistsCount} {row.resistsCount === 1 ? 'resist' : 'resists'})
+                        </span>
+                      </span>
+                      <span className="font-mono font-black">{formatMoney(row.totalSaved)} saved</span>
+                    </div>
+                    <div className="h-3.5 w-full rounded-lg bg-zinc-100 border-2 border-[#18181B] overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${widthPct}%` }}
+                        transition={{ type: 'spring', stiffness: 200, damping: 24 }}
+                        style={{ backgroundColor: accent }}
+                        className="h-full border-r-2 border-[#18181B]"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

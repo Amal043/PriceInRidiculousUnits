@@ -1,36 +1,25 @@
-const DEMO_FEED_KEY = 'worthit_real_local_feed_v1';
 const DEMO_SQUADS_KEY = 'worthit_demo_squads_v1';
 export const USER_LOCATION_KEY = 'worthit_user_location_v1';
-
-function readDemoFeed() {
-  try {
-    const raw = localStorage.getItem(DEMO_FEED_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // Ignore
-  }
-  return [];
-}
-
-function writeDemoFeed(items) {
-  try {
-    localStorage.setItem(DEMO_FEED_KEY, JSON.stringify(items.slice(0, 30)));
-  } catch {
-    // Ignore
-  }
-}
 
 export function getSavedUserLocation() {
   try {
     const raw = localStorage.getItem(USER_LOCATION_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        city: typeof parsed?.city === 'string' ? parsed.city : '',
+        state: typeof parsed?.state === 'string' ? parsed.state : '',
+        college: typeof parsed?.college === 'string' ? parsed.college : '',
+      };
+    }
   } catch {
     // Ignore
   }
-  return { city: 'Pune', college: 'COEP Pune' };
+  return { city: '', state: '', college: '' };
+}
+
+export function hasSavedUserLocation(loc) {
+  return Boolean(loc && loc.city?.trim() && loc.state?.trim());
 }
 
 export function saveUserLocation(loc) {
@@ -44,16 +33,14 @@ export function saveUserLocation(loc) {
 export async function fetchImpulseFeed() {
   try {
     const res = await fetch('/api/feed');
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.feed)) {
-        return { feed: data.feed, isDemo: false };
-      }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(data.feed)) {
+      return { feed: data.feed, error: '' };
     }
+    return { feed: [], error: data.error || 'Live feed requires MongoDB connection.' };
   } catch {
-    // Fallback
+    return { feed: [], error: 'Could not reach live feed server.' };
   }
-  return { feed: readDemoFeed(), isDemo: true };
 }
 
 export async function postImpulseEntry(payload) {
@@ -63,24 +50,14 @@ export async function postImpulseEntry(payload) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.entry) return { entry: data.entry, isDemo: false };
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.entry) {
+      return { entry: data.entry, error: '' };
     }
+    return { entry: null, error: data.error || 'Could not post to live feed.' };
   } catch {
-    // Fallback
+    return { entry: null, error: 'Network error while posting to live feed.' };
   }
-
-  const newEntry = {
-    id: `demo-${Date.now()}`,
-    ...payload,
-    respectCount: 0,
-    clownCount: 0,
-    createdAt: new Date().toISOString(),
-  };
-  const current = readDemoFeed();
-  writeDemoFeed([newEntry, ...current]);
-  return { entry: newEntry, isDemo: true };
 }
 
 export async function reactToFeedEntry(id, reaction) {
@@ -90,56 +67,27 @@ export async function reactToFeedEntry(id, reaction) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, reaction }),
     });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.entry) return { entry: data.entry, isDemo: false };
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.entry) {
+      return { entry: data.entry, error: '' };
     }
+    return { entry: null, error: data.error || 'Could not save reaction.' };
   } catch {
-    // Fallback
+    return { entry: null, error: 'Network error while saving reaction.' };
   }
-
-  const current = readDemoFeed();
-  const updated = current.map((item) => {
-    if (item.id !== id) return item;
-    return {
-      ...item,
-      respectCount: reaction === 'respect' ? item.respectCount + 1 : item.respectCount,
-      clownCount: reaction === 'clown' ? item.clownCount + 1 : item.clownCount,
-    };
-  });
-  writeDemoFeed(updated);
-  return { entry: updated.find((i) => i.id === id), isDemo: true };
 }
 
 export async function fetchBrokeOMeter(type) {
   try {
     const res = await fetch(`/api/leaderboard?type=${encodeURIComponent(type)}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.rankings)) {
-        return { rankings: data.rankings, isDemo: false };
-      }
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(data.rankings)) {
+      return { rankings: data.rankings, error: '' };
     }
+    return { rankings: [], error: data.error || 'Live leaderboard requires MongoDB connection.' };
   } catch {
-    // Fallback
+    return { rankings: [], error: 'Could not reach live leaderboard server.' };
   }
-
-  // Aggregate from demo feed
-  const feed = readDemoFeed().filter((e) => e.action === 'resisted');
-  const map = new Map();
-  for (const e of feed) {
-    const key = (type === 'city' ? e.city : e.college) || '';
-    if (!key) continue;
-    const prev = map.get(key) || { name: key, totalSaved: 0, resistsCount: 0 };
-    prev.totalSaved += Number(e.priceInINR) || 0;
-    prev.resistsCount += 1;
-    map.set(key, prev);
-  }
-  const rankings = [...map.values()]
-    .sort((a, b) => b.totalSaved - a.totalSaved)
-    .slice(0, 10);
-
-  return { rankings, isDemo: true };
 }
 
 // Squads API with localStorage demo fallback

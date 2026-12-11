@@ -192,6 +192,9 @@ export function GroupPollModal({
         </div>
 
         <div className="p-4 sm:p-5 space-y-4">
+          <div className="rounded-xl bg-amber-50 border-2 border-[#18181B] px-3 py-2 text-[11px] font-bold text-zinc-700">
+            💡 <strong>How to use:</strong> Generate a live link and drop it in your group chat so friends can vote <em>Buy It</em> or <em>Save Your Money</em> in real time.
+          </div>
           {loading ? (
             <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
               Loading Live Poll...

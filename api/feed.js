@@ -25,7 +25,8 @@ export default async function handler(req, res) {
       const body = await parseRequestBody(req);
       const item = typeof body.item === 'string' ? body.item.trim().slice(0, 60) : '';
       const priceInINR = Number(body.priceInINR);
-      const city = typeof body.city === 'string' ? body.city.trim().slice(0, 40) : 'India';
+      const city = typeof body.city === 'string' ? body.city.trim().slice(0, 40) : '';
+      const state = typeof body.state === 'string' ? body.state.trim().slice(0, 40) : '';
       const college = typeof body.college === 'string' ? body.college.trim().slice(0, 60) : '';
       const action = body.action === 'bought' ? 'bought' : 'resisted';
       const username =
@@ -41,6 +42,7 @@ export default async function handler(req, res) {
         item,
         priceInINR: Math.round(priceInINR),
         city: city || 'India',
+        state,
         college,
         action,
         username,

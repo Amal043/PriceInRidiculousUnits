@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Crosshair, ShieldCheck, X } from 'lucide-react';
-import { playAlarm, playVictory } from '../utils/sound';
+import { playAlarm, playCoin, playVictory } from '../utils/sound';
 
 const BANK_BALANCE_KEY = 'worthit_bank_balance_v1';
 
@@ -129,6 +129,10 @@ export function PaydaySniperModal({
         </div>
 
         <div className="p-4 sm:p-5 space-y-4">
+          <div className="rounded-xl bg-amber-50 border-2 border-[#18181B] px-3 py-2 text-[11px] font-bold text-zinc-700">
+            💡 <strong>How to use:</strong> Enter your real bank balance &amp; days left until payday to see how badly this impulse shrinks your daily survival budget.
+          </div>
+
           {/* Current Account Balance Input */}
           <div>
             <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1.5">

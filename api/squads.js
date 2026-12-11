@@ -30,8 +30,8 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const url = new URL(req.url, 'http://localhost');
       const code = (url.searchParams.get('code') || '').trim().toUpperCase();
-      if (!code) {
-        return res.status(400).json({ error: 'Squad code is required.' });
+      if (!/^[A-Z0-9]{3,8}$/.test(code)) {
+        return res.status(400).json({ error: 'Valid squad code (3–8 alphanumeric chars) is required.' });
       }
 
       const squad = await squadsCol.findOne({ code }, { projection: { _id: 0 } });
@@ -80,8 +80,8 @@ export default async function handler(req, res) {
 
       if (action === 'join') {
         const cleanCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
-        if (!cleanCode) {
-          return res.status(400).json({ error: 'Enter a valid 4-letter squad code.' });
+        if (!/^[A-Z0-9]{3,8}$/.test(cleanCode)) {
+          return res.status(400).json({ error: 'Enter a valid 3–8 character squad code.' });
         }
 
         const squad = await squadsCol.findOne({ code: cleanCode });
@@ -120,7 +120,7 @@ export default async function handler(req, res) {
           : '';
       const amountInINR = Number(body.amountInINR);
 
-      if (!cleanCode || !cleanMember || !Number.isFinite(amountInINR) || amountInINR <= 0) {
+      if (!/^[A-Z0-9]{3,8}$/.test(cleanCode) || !cleanMember || !Number.isFinite(amountInINR) || amountInINR <= 0) {
         return res.status(400).json({ error: 'Valid code, memberName, and amountInINR required.' });
       }
 

@@ -40,6 +40,7 @@ import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
 import { KidneyRateBadge } from './components/KidneyRateBadge';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { LifeCostConverter } from './components/LifeCostConverter';
+import { LocationUnlockModal } from './components/LocationUnlockModal';
 import { MathLockModal } from './components/MathLockModal';
 import { NeedItCaptchaModal } from './components/NeedItCaptchaModal';
 import { PanicOverlay } from './components/PanicOverlay';
@@ -55,17 +56,22 @@ import { SkinSwitcher } from './components/SkinSwitcher';
 import { SurpriseRevealOverlay } from './components/SurpriseRevealOverlay';
 import { TimeTravelCard } from './components/TimeTravelCard';
 import { WalletMascot } from './components/WalletMascot';
+import { WelcomeGuideModal } from './components/WelcomeGuideModal';
 import { WorthItChatbot } from './components/WorthItChatbot';
 import { INR_PER_USD, MODES, QUICK_CHIPS, SECRET_MODE, SURPRISE_PRESETS } from './data/units';
+import { getSavedUserLocation, hasSavedUserLocation } from './utils/communityApi';
 import { getCurrentUser } from './utils/leaderboard';
 import { ACHIEVEMENT_BADGES, getStreakState, recordResistAction } from './utils/streak';
 import { extractProductFromUrl } from './utils/urlParser';
 import {
   playAlarm,
+  playCoin,
   playPop,
   playSerialDrama,
   playSwitch,
   playVictory,
+  playWhoosh,
+  playZap,
   setSoundMuted,
   stopRingtone,
 } from './utils/sound';
@@ -239,9 +245,22 @@ export default function App() {
   // Exciting Surprise Reveal / Reload Animation State
   const [pendingReveal, setPendingReveal] = useState(null); // { type, pick, bossMeta }
 
-  // Phase 14: India Impulse Feed refresh & Hostel Squad Modal
+  // Phase 14: India Impulse Feed refresh, Hostel Squad Modal & Location Unlock Gate
   const [feedRefreshToken, setFeedRefreshToken] = useState(0);
   const [showSquadModal, setShowSquadModal] = useState(false);
+  const [userLocation, setUserLocation] = useState(() => getSavedUserLocation());
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const isLocationUnlocked = hasSavedUserLocation(userLocation);
+
+  // Welcome Guide Modal (auto-opens on first visit unless ?poll= or ?challenge= is in URL)
+  const [showWelcomeGuide, setShowWelcomeGuide] = useState(() => {
+    if (initial.pollId || initial.challengeBanner) return false;
+    try {
+      return localStorage.getItem('worthit_seen_guide_v1') !== '1';
+    } catch {
+      return false;
+    }
+  });
 
   // Enhancements: Daily Streak & Badges, Challenge Banner, Link Extractor, Regret Wrapped
   const [streakState, setStreakState] = useState(() => getStreakState());
@@ -723,6 +742,7 @@ export default function App() {
 
   const handleSaveMoney = (amountInr) => {
     if (typeof amountInr === 'number' && amountInr > 0) {
+      playCoin();
       const nextTotal = totalSavedInr + amountInr;
       setTotalSavedInr(nextTotal);
       setStreakState(recordResistAction({ totalSavedInr: nextTotal }));
@@ -809,124 +829,121 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Fake Bank SMS Alert Banner (Creative Surprise #2) */}
-      <AnimatePresence>
-        {bankSms && (
-          <motion.div
-            initial={{ y: -80, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -80, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-lg"
-          >
-            <div className="bg-[#18181B] text-white border-2 border-[#18181B] rounded-2xl shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm font-bold leading-snug">
-                <span className="text-rose-400 font-black mr-1.5">📲 SMS:</span>
-                {bankSms}
-              </div>
-              <button
-                type="button"
-                onClick={() => setBankSms(null)}
-                className="text-zinc-400 hover:text-white shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Skin Unlock Celebratory Toast */}
-      <AnimatePresence>
-        {skinUnlockToast && (
-          <motion.div
-            initial={{ y: -70, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -70, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md"
-          >
-            <div
-              style={{ backgroundColor: activeMode.accent }}
-              className="rounded-2xl border-2 border-[#18181B] shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3 text-[#18181B]"
+      {/* Unified Stacked Top Notifications (never overlap) */}
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[65] w-[calc(100%-2rem)] max-w-lg flex flex-col gap-2 pointer-events-none">
+        <AnimatePresence>
+          {bankSms && (
+            <motion.div
+              key="toast-bank-sms"
+              initial={{ y: -60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -60, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className="pointer-events-auto"
             >
-              <div className="text-xs sm:text-sm font-extrabold">
-                🎉 New Skin Unlocked: {skinUnlockToast.emoji} {skinUnlockToast.name}!
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="bg-[#18181B] text-white border-2 border-[#18181B] rounded-2xl shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3">
+                <div className="text-xs sm:text-sm font-bold leading-snug">
+                  <span className="text-rose-400 font-black mr-1.5">📲 SMS:</span>
+                  {bankSms}
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    playSwitch();
-                    setActiveSkin(skinUnlockToast.id);
-                    setSkinUnlockToast(null);
-                  }}
-                  className="px-3 py-1 rounded-xl bg-[#18181B] text-white text-xs font-extrabold cursor-pointer"
+                  onClick={() => setBankSms(null)}
+                  className="text-zinc-400 hover:text-white shrink-0"
                 >
-                  Equip Now
+                  <X className="w-4 h-4" />
                 </button>
+              </div>
+            </motion.div>
+          )}
+
+          {skinUnlockToast && (
+            <motion.div
+              key="toast-skin-unlock"
+              initial={{ y: -60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -60, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className="pointer-events-auto"
+            >
+              <div
+                style={{ backgroundColor: activeMode.accent }}
+                className="rounded-2xl border-2 border-[#18181B] shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3 text-[#18181B]"
+              >
+                <div className="text-xs sm:text-sm font-extrabold">
+                  🎉 New Skin Unlocked: {skinUnlockToast.emoji} {skinUnlockToast.name}!
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSwitch();
+                      setActiveSkin(skinUnlockToast.id);
+                      setSkinUnlockToast(null);
+                    }}
+                    className="px-3 py-1 rounded-xl bg-[#18181B] text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    Equip Now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSkinUnlockToast(null)}
+                    className="w-7 h-7 rounded-lg bg-white border-2 border-[#18181B] flex items-center justify-center"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {callDeclineToast && (
+            <motion.div
+              key="toast-call-decline"
+              initial={{ y: -60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -60, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className="pointer-events-auto"
+            >
+              <div className="rounded-2xl bg-rose-500 text-white border-2 border-[#18181B] shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3">
+                <span className="text-xs sm:text-sm font-extrabold">{callDeclineToast}</span>
                 <button
                   type="button"
-                  onClick={() => setSkinUnlockToast(null)}
-                  className="w-7 h-7 rounded-lg bg-white border-2 border-[#18181B] flex items-center justify-center"
+                  onClick={() => setCallDeclineToast(null)}
+                  className="w-7 h-7 rounded-lg bg-white text-[#18181B] border-2 border-[#18181B] flex items-center justify-center shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </motion.div>
+          )}
 
-      {/* Call Decline Roast Toast */}
-      <AnimatePresence>
-        {callDeclineToast && (
-          <motion.div
-            initial={{ y: -70, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -70, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md"
-          >
-            <div className="rounded-2xl bg-rose-500 text-white border-2 border-[#18181B] shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3">
-              <span className="text-xs sm:text-sm font-extrabold">{callDeclineToast}</span>
-              <button
-                type="button"
-                onClick={() => setCallDeclineToast(null)}
-                className="w-7 h-7 rounded-lg bg-white text-[#18181B] border-2 border-[#18181B] flex items-center justify-center shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Fake OS Update Completion Toast */}
-      <AnimatePresence>
-        {updateCompleteToast && (
-          <motion.div
-            initial={{ y: -70, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -70, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md"
-          >
-            <div className="rounded-2xl bg-emerald-400 text-[#18181B] border-2 border-[#18181B] shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3">
-              <span className="text-xs sm:text-sm font-black">
-                💻 Update Successful: Your terrible impulse was permanently deleted.
-              </span>
-              <button
-                type="button"
-                onClick={() => setUpdateCompleteToast(false)}
-                className="w-7 h-7 rounded-lg bg-white border-2 border-[#18181B] flex items-center justify-center shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          {updateCompleteToast && (
+            <motion.div
+              key="toast-update-complete"
+              initial={{ y: -60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -60, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+              className="pointer-events-auto"
+            >
+              <div className="rounded-2xl bg-emerald-400 text-[#18181B] border-2 border-[#18181B] shadow-brutal-lg px-4 py-3 flex items-center justify-between gap-3">
+                <span className="text-xs sm:text-sm font-black">
+                  💻 Update Successful: Your terrible impulse was permanently deleted.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setUpdateCompleteToast(false)}
+                  className="w-7 h-7 rounded-lg bg-white border-2 border-[#18181B] flex items-center justify-center shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Live Scrolling Personal Economy Stock Ticker */}
       <EconomyTicker
@@ -962,6 +979,21 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {/* How to Play / Guide Button */}
+            <motion.button
+              type="button"
+              onClick={() => {
+                playWhoosh();
+                setShowWelcomeGuide(true);
+              }}
+              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+              title="How to Play & All Rules"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full bg-amber-200 border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold text-[#18181B] cursor-pointer"
+            >
+              <span>❓ Guide</span>
+            </motion.button>
+
             {/* Daily No-Spend Streak & Badges Pill */}
             <div className="relative">
               <motion.button
@@ -1521,226 +1553,220 @@ export default function App() {
           </motion.div>
         </section>
 
-        {/* Standalone Dark Arcade Deck: Fun Tools & Chaos Traps */}
+        {/* Standalone Neo-Brutalist Workshop: Fun Tools & Chaos Traps */}
         <section className="mt-6">
-          <div className="p-[3px] rounded-3xl rgb-fun-tools-wrapper border-2 border-[#18181B]">
-            <div
-              className="rounded-[21px] bg-[#121217] text-white px-4 py-4 sm:px-6 sm:py-5 space-y-3.5"
-              style={{
-                backgroundImage:
-                  'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
-                backgroundSize: '16px 16px',
-              }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white text-[#18181B] border-2 border-[#18181B] text-[11px] sm:text-xs font-black tracking-wider uppercase shadow-brutal-sm">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                  <span>⚡ FUN TOOLS &amp; CHAOS TRAPS</span>
-                </div>
-                <span className="text-[11px] font-mono font-bold text-zinc-400">
-                  MINI-GAMES • PRANKS • SQUADS
-                </span>
+          <div className="rounded-3xl fun-tools-deck border-2 border-[#18181B] px-4 py-4 sm:px-6 sm:py-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                style={{ backgroundColor: activeMode.accent }}
+                className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[#18181B] border-2 border-[#18181B] text-[11px] sm:text-xs font-black tracking-wider uppercase shadow-brutal-sm"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#18181B] animate-pulse" />
+                <span>⚡ FUN TOOLS &amp; CHAOS TRAPS</span>
               </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-white border-2 border-[#18181B] text-[10px] font-black tracking-wider text-[#18181B]">
+                MINI-GAMES • PRANKS • SQUADS
+              </span>
+            </div>
 
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowSquadModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  style={{ backgroundColor: activeMode.accent }}
-                  className="px-3.5 py-2 rounded-xl border-2 border-white/20 text-xs font-black text-[#18181B] cursor-pointer shadow-md"
-                >
-                  🏠 Hostel Squad
-                </motion.button>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowSquadModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                style={{ backgroundColor: activeMode.accent }}
+                className="px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
+              >
+                🏠 Hostel Squad
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowRouletteModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-amber-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🎡 Friend Roulette
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowRouletteModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-amber-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🎡 Friend Roulette
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowMugshotModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-sky-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  📸 Crime Mugshot
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowMugshotModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-sky-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                📸 Crime Mugshot
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowBrokeDateModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  📅 Broke Date
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowBrokeDateModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-emerald-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                📅 Broke Date
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowDeliveryTrapModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-orange-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🚚 Free Delivery Trap
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowDeliveryTrapModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-amber-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🚚 Free Delivery Trap
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowKundaliModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-purple-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🪐 Impulse Kundali
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowKundaliModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-rose-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🪐 Impulse Kundali
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowSeesawModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-lime-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  ⚖️ Need-It Seesaw
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowSeesawModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-emerald-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                ⚖️ Need-It Seesaw
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowMathLockModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-pink-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🧮 Math Lock
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowMathLockModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-sky-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🧮 Math Lock
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    stopRingtone();
-                    playPop();
-                    setShowFakeUpdate(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-rose-500 text-white border-2 border-white/30 text-xs font-black cursor-pointer shadow-md"
-                >
-                  💻 Buy Anyway (Update)
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  stopRingtone();
+                  playPop();
+                  setShowFakeUpdate(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-rose-500 text-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                💻 Buy Anyway (Update)
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowWrappedModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-cyan-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  📊 Regret Wrapped
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowWrappedModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-white text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                📊 Regret Wrapped
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowPolygraphModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-teal-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🫀 Lie Detector
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowPolygraphModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-emerald-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🫀 Lie Detector
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowBreakupModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-fuchsia-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  💔 Breakup Letter
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowBreakupModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-rose-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                💔 Breakup Letter
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowVaultModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🤝 24h Vault{vaultCount > 0 ? ` (${vaultCount})` : ''}
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowVaultModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-sky-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🤝 24h Vault{vaultCount > 0 ? ` (${vaultCount})` : ''}
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowPaydayModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-yellow-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🎯 Payday Sniper
-                </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playZap();
+                  setShowPaydayModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-amber-200 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🎯 Payday Sniper
+              </motion.button>
 
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setInitialPollId(null);
-                    setShowPollModal(true);
-                  }}
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-3.5 py-2 rounded-xl bg-teal-200 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
-                >
-                  🆚 Group Poll
-                </motion.button>
-              </div>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playZap();
+                  setInitialPollId(null);
+                  setShowPollModal(true);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ scale: 0.96 }}
+                className="px-3.5 py-2 rounded-xl bg-white text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+              >
+                🆚 Group Poll
+              </motion.button>
             </div>
           </div>
         </section>
@@ -1963,6 +1989,9 @@ export default function App() {
           inrPerUsd={INR_PER_USD}
           accent={activeMode.accent}
           currentUser={currentUser}
+          userLocation={userLocation}
+          isLocationUnlocked={isLocationUnlocked}
+          onRequestUnlock={() => setShowLocationModal(true)}
           onFeedChanged={(wasResist) => {
             setFeedRefreshToken((t) => t + 1);
             if (wasResist) {
@@ -1976,6 +2005,9 @@ export default function App() {
           currency={currency}
           inrPerUsd={INR_PER_USD}
           refreshToken={feedRefreshToken}
+          userLocation={userLocation}
+          isLocationUnlocked={isLocationUnlocked}
+          onRequestUnlock={() => setShowLocationModal(true)}
         />
       </div>
 
@@ -2404,6 +2436,51 @@ export default function App() {
 
       {/* Panic Camouflage Spreadsheet Overlay */}
       {panicMode && <PanicOverlay onExit={() => setPanicMode(false)} />}
+
+      {/* Interactive Welcome Guide Modal */}
+      <AnimatePresence>
+        {showWelcomeGuide && (
+          <WelcomeGuideModal
+            key="welcome-guide-modal"
+            accent={activeMode.accent}
+            onTryDemo={() => {
+              playPop();
+              setItemName('Sneakers');
+              setPriceInput(currency === 'USD' ? '54' : '4500');
+              try {
+                localStorage.setItem('worthit_seen_guide_v1', '1');
+              } catch {
+                // Ignore
+              }
+              setShowWelcomeGuide(false);
+            }}
+            onClose={() => {
+              try {
+                localStorage.setItem('worthit_seen_guide_v1', '1');
+              } catch {
+                // Ignore
+              }
+              setShowWelcomeGuide(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Location Unlock Modal for Live Feed & Broke-O-Meter */}
+      <AnimatePresence>
+        {showLocationModal && (
+          <LocationUnlockModal
+            key="location-unlock-modal"
+            initialLocation={userLocation}
+            accent={activeMode.accent}
+            onUnlock={(loc) => {
+              setUserLocation(loc);
+              setShowLocationModal(false);
+            }}
+            onClose={() => setShowLocationModal(false)}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

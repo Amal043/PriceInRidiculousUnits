@@ -17,8 +17,8 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const url = new URL(req.url, 'http://localhost');
       const pollId = (url.searchParams.get('pollId') || '').trim().toLowerCase();
-      if (!pollId) {
-        return res.status(400).json({ error: 'pollId is required.' });
+      if (!/^[a-z0-9]{4,12}$/.test(pollId)) {
+        return res.status(400).json({ error: 'Valid pollId (4–12 alphanumeric chars) is required.' });
       }
 
       const poll = await pollsCol.findOne({ pollId }, { projection: { _id: 0 } });
@@ -71,7 +71,7 @@ export default async function handler(req, res) {
       const pollId = typeof body.pollId === 'string' ? body.pollId.trim().toLowerCase() : '';
       const vote = body.vote;
 
-      if (!pollId || (vote !== 'buy' && vote !== 'save')) {
+      if (!/^[a-z0-9]{4,12}$/.test(pollId) || (vote !== 'buy' && vote !== 'save')) {
         return res.status(400).json({ error: 'Valid pollId and vote (buy|save) required.' });
       }
 

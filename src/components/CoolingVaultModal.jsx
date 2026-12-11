@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Lock, ShieldCheck, Trash2, Unlock, X } from 'lucide-react';
-import { playPop, playVictory } from '../utils/sound';
+import { playCoin, playPop, playVictory, playWhoosh } from '../utils/sound';
 
 export const COOLING_VAULT_KEY = 'worthit_cooling_vault_v1';
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -77,7 +77,7 @@ export function CoolingVaultModal({
 
   const handleLockCurrent = () => {
     if (priceInInr <= 0) return;
-    playPop();
+    playWhoosh();
     const newEntry = {
       id: `vault-${Date.now()}`,
       item: itemName.trim() || 'Impulse Purchase',
@@ -90,6 +90,7 @@ export function CoolingVaultModal({
 
   const handleCancelAndClaimBonus = (entry) => {
     playVictory();
+    playCoin();
     const bonusAmount = entry.priceInInr * 2; // 2x bonus for beating the vault!
     onSaveMoney(bonusAmount);
     updateVault(items.filter((i) => i.id !== entry.id));
