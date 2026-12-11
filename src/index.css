@@ -365,7 +365,6 @@ html[data-theme='synthwave'] .min-h-screen {
     linear-gradient(to right, rgba(255, 42, 133, 0.09) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0, 245, 212, 0.09) 1px, transparent 1px) !important;
   background-size: 36px 36px !important;
-  color: #f5f3ff !important;
 }
 
 html[data-theme='synthwave'] .bg-white,
@@ -390,10 +389,47 @@ html[data-theme='synthwave'] .shadow-brutal-sm {
 
 html[data-theme='synthwave'] .bg-white .text-\[\#18181B\],
 html[data-theme='synthwave'] .bg-\[\#FAFAFA\] .text-\[\#18181B\],
-html[data-theme='synthwave'] .text-zinc-700,
-html[data-theme='synthwave'] .text-zinc-600,
-html[data-theme='synthwave'] .text-zinc-500 {
+html[data-theme='synthwave'] .bg-white .text-zinc-700,
+html[data-theme='synthwave'] .bg-white .text-zinc-600,
+html[data-theme='synthwave'] .bg-white .text-zinc-500,
+html[data-theme='synthwave'] .bg-\[\#FAFAFA\] .text-zinc-700,
+html[data-theme='synthwave'] .bg-\[\#FAFAFA\] .text-zinc-600,
+html[data-theme='synthwave'] .bg-\[\#FAFAFA\] .text-zinc-500,
+html[data-theme='synthwave'] .fun-tools-deck .text-zinc-600,
+html[data-theme='synthwave'] footer .text-zinc-600 {
   color: #e9d5ff !important;
+}
+
+/* Keep crisp dark ink on yellow, amber, pastel & dynamic accent surfaces */
+html[data-theme='synthwave'] [class*="bg-amber-"],
+html[data-theme='synthwave'] [class*="bg-yellow-"],
+html[data-theme='synthwave'] [class*="bg-emerald-"],
+html[data-theme='synthwave'] [class*="bg-sky-"],
+html[data-theme='synthwave'] [class*="bg-rose-100"],
+html[data-theme='synthwave'] [class*="bg-rose-200"],
+html[data-theme='synthwave'] [style*="background-color"] {
+  color: #18181b !important;
+}
+
+html[data-theme='synthwave'] [class*="bg-amber-"] .text-zinc-700,
+html[data-theme='synthwave'] [class*="bg-amber-"] .text-zinc-600,
+html[data-theme='synthwave'] [class*="bg-amber-"] .text-zinc-500,
+html[data-theme='synthwave'] [class*="bg-amber-"] .text-\[\#18181B\],
+html[data-theme='synthwave'] [class*="bg-yellow-"] .text-\[\#18181B\],
+html[data-theme='synthwave'] [style*="background-color"] > .text-\[\#18181B\],
+html[data-theme='synthwave'] [style*="background-color"] .text-zinc-700,
+html[data-theme='synthwave'] [style*="background-color"] .text-zinc-600 {
+  color: #18181b !important;
+}
+
+html[data-theme='synthwave'] [style*="background-color"] .bg-white,
+html[data-theme='synthwave'] [style*="background-color"] .bg-\[\#FAFAFA\] {
+  color: #f5f3ff !important;
+}
+
+html[data-theme='synthwave'] [style*="background-color"] .bg-white .text-\[\#18181B\],
+html[data-theme='synthwave'] [style*="background-color"] .bg-\[\#FAFAFA\] .text-\[\#18181B\] {
+  color: #f5f3ff !important;
 }
 
 html[data-theme='synthwave'] input {
