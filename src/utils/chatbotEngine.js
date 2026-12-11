@@ -164,23 +164,20 @@ const INTENTS = [
       `😈 **10-Stage "Surprise Me" Boss + ⚡ Daily Mutations:**\n\n` +
       `• **Daily Mutations:** Every day has a fresh modifier (**🐜 Tiny Target**, **👯 6 Decoys**, **⚡ 155px Turbo Radar**, **🛡️ 5-HP Iron Boss**, or **🌪️ Dizzy Spin**)!\n` +
       `• **The Chase:** Click **Surprise Me 🎲** to start the timer. Dodge decoys (+0.50s penalty!), survive Ghost & Blur stages, crack the Boss Shield, and click Stage 10!\n` +
-      `• **Reward:** Unlocks **Hacker Terminal** skin and lets you claim **👑 Daily Champ** on Today's Mutation Leaderboard!`,
+      `• **Reward:** Unlocks **Secret 💎 Billionaire Mode** and lets you claim **👑 Daily Champ** on Today's Mutation Leaderboard!`,
   },
   {
     id: 'skins',
-    keywords: ['skin', 'skins', 'theme', 'themes', 'win95', 'windows 95', 'hacker', 'palette', 'robotic', 'ancient', 'synthwave'],
+    keywords: ['skin', 'skins', 'theme', 'themes', 'win95', 'windows 95', 'palette'],
     samples: [
       'how to unlock skins themes',
       'windows 95 win95 retro skin',
-      'hacker terminal green theme',
-      'robotic ancient scroll synthwave theme',
       'change theme palette',
     ],
     reply: (ctx) =>
-      `🎨 **6 UI Skins** (Unlocked: ${ctx.unlockedSkins.length}/6):\n\n` +
-      `• **🎨 Neo-Brutalist**, **🤖 Robotic Mecha HUD**, **🏛️ Ancient Scroll**, and **🕹️ Synthwave Arcade** are ready to try right now in the **🎨 Palette** menu!\n` +
-      `• **💾 Windows 95 Retro:** Win **Play & Save 🎮** OR click **"You Convinced Me 🫡"** in **Battle Mode ⚔️**.\n` +
-      `• **👾 Hacker Terminal:** Catch the **10-Stage "Surprise Me"** Boss!`,
+      `🎨 **UI Skins** (Unlocked: ${ctx.unlockedSkins.length}/2):\n\n` +
+      `• **🎨 Neo-Brutalist:** Default crisp white & bold shadows.\n` +
+      `• **💾 Windows 95 Retro:** Win **Play & Save 🎮** OR click **"You Convinced Me 🫡"** in **Battle Mode ⚔️** (or use *"Skip & Unlock All"* in the **🎨 Palette** menu).`,
   },
   {
     id: 'easter_eggs',

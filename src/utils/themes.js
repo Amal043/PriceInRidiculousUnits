@@ -10,48 +10,20 @@ export const SKINS = [
     unlockHint: 'Default skin',
   },
   {
-    id: 'robotic',
-    name: 'Robotic Mecha HUD',
-    emoji: '🤖',
-    description: 'Gunmetal chassis, cyber-cyan telemetry grid & HUD glow',
-    unlockHint: 'Unlocked for Mecha testing',
-  },
-  {
-    id: 'ancient',
-    name: 'Ancient Scroll',
-    emoji: '🏛️',
-    description: 'Aged parchment, classical serif ink & bronze stone borders',
-    unlockHint: 'Unlocked for Ancient World testing',
-  },
-  {
-    id: 'synthwave',
-    name: 'Synthwave Arcade',
-    emoji: '🕹️',
-    description: 'Midnight violet 80s grid, neon magenta & electric cyan',
-    unlockHint: 'Unlocked for Arcade testing',
-  },
-  {
     id: 'win95',
     name: 'Windows 95 Retro',
     emoji: '💾',
     description: 'Classic #008080 teal desktop & beveled #C0C0C0 windows',
     unlockHint: 'Win Arcade Game or click "You Convinced Me" in Battle Mode',
   },
-  {
-    id: 'hacker',
-    name: 'Hacker Terminal',
-    emoji: '👾',
-    description: 'Pitch-black CRT scanlines & #00FF41 phosphor green',
-    unlockHint: 'Catch the 10-Stage Runaway "Surprise Me" Boss',
-  },
 ];
 
-const DEFAULT_UNLOCKED = ['neobrutal', 'robotic', 'ancient', 'synthwave'];
+const VALID_SKIN_IDS = new Set(SKINS.map((s) => s.id));
 
 export function getSavedSkin() {
   try {
     const raw = localStorage.getItem(SKIN_STORAGE_KEY);
-    return SKINS.some((s) => s.id === raw) ? raw : 'neobrutal';
+    return VALID_SKIN_IDS.has(raw) ? raw : 'neobrutal';
   } catch {
     return 'neobrutal';
   }
@@ -60,15 +32,17 @@ export function getSavedSkin() {
 export function getUnlockedSkins() {
   try {
     const raw = localStorage.getItem(UNLOCKED_SKINS_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : DEFAULT_UNLOCKED;
-    if (!Array.isArray(parsed)) return [...DEFAULT_UNLOCKED];
-    return [...new Set([...DEFAULT_UNLOCKED, ...parsed])];
+    const parsed = raw ? JSON.parse(raw) : ['neobrutal'];
+    if (!Array.isArray(parsed)) return ['neobrutal'];
+    const filtered = parsed.filter((id) => VALID_SKIN_IDS.has(id));
+    return filtered.includes('neobrutal') ? filtered : ['neobrutal', ...filtered];
   } catch {
-    return [...DEFAULT_UNLOCKED];
+    return ['neobrutal'];
   }
 }
 
 export function applySkinToDocument(skinId) {
   if (typeof document === 'undefined') return;
-  document.documentElement.setAttribute('data-theme', skinId);
+  const safeId = VALID_SKIN_IDS.has(skinId) ? skinId : 'neobrutal';
+  document.documentElement.setAttribute('data-theme', safeId);
 }

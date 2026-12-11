@@ -24,7 +24,6 @@ import { DreamGoalBar } from './components/DreamGoalBar';
 import { EconomyTicker } from './components/EconomyTicker';
 import { GravityMeltdown } from './components/GravityMeltdown';
 import { GuiltMeter } from './components/GuiltMeter';
-import { HackerSkinFX } from './components/HackerSkinFX';
 import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
 import { IstClockBadge } from './components/IstClockBadge';
 import { KidneyRateBadge } from './components/KidneyRateBadge';
@@ -752,7 +751,6 @@ export default function App() {
   };
 
   const handleBossCatch = ({ elapsedSec, penaltySec, mutationId, mutationDate }) => {
-    unlockSkin('hacker');
     const winningPick = SURPRISE_PRESETS[Math.floor(Math.random() * SURPRISE_PRESETS.length)];
     const types = ['slot', 'lootbox', 'decrypt'];
     const revealType = types[Math.floor(Math.random() * types.length)];
@@ -1031,7 +1029,13 @@ export default function App() {
               whileHover={{ rotate: -4, scale: 1.04 }}
               className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border-2 border-[#18181B] shadow-brutal font-extrabold text-lg sm:text-2xl tracking-tight flex items-center gap-1.5 shrink-0"
             >
-              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+              <motion.span
+                animate={{ rotate: [0, 14, -14, 0] }}
+                transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+                className="inline-flex"
+              >
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+              </motion.span>
               <span>WorthIt?</span>
             </motion.div>
             <p className="text-xs sm:text-sm font-bold text-zinc-600 leading-tight hidden sm:block">
@@ -1039,7 +1043,7 @@ export default function App() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap max-w-full">
             {/* How to Play / Guide Button */}
             <motion.button
               type="button"
@@ -1879,16 +1883,24 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                  {visibleTools.map((tool) => (
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-2.5">
+                  {visibleTools.map((tool, idx) => (
                     <motion.button
-                      key={tool.id}
+                      key={`${funToolsTab}-${tool.id}`}
                       type="button"
                       onClick={tool.action}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        delay: Math.min(0.28, idx * 0.02),
+                        type: 'spring',
+                        stiffness: 380,
+                        damping: 24,
+                      }}
                       whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
                       whileTap={{ scale: 0.96 }}
                       style={tool.useAccent ? { backgroundColor: activeMode.accent } : undefined}
-                      className={`relative px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer ${
+                      className={`relative px-3 sm:px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer ${
                         tool.useAccent ? 'text-[#18181B]' : tool.bg
                       }`}
                     >
@@ -2547,15 +2559,6 @@ export default function App() {
 
       {/* Indian Daily Soap Dramatic Zoom & Flash Overlay */}
       <SerialModeEffect activeDrama={activeDrama} />
-
-      {/* Hacker Terminal Skin Random Intrusion Popups & Danger HUD */}
-      <HackerSkinFX
-        activeSkin={activeSkin}
-        priceInInr={priceInInr}
-        itemName={itemName}
-        currency={currency}
-        inrPerUsd={INR_PER_USD}
-      />
 
       {/* Exciting Surprise Reveal / Reload Overlay */}
       <AnimatePresence>

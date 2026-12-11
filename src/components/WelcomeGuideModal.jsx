@@ -77,7 +77,7 @@ const GUIDE_STEPS = [
       '🇮🇳 Live India Feed & Broke-O-Meter: Unlock with your City, State & College',
       '🔥 No-Spend Streak, 🚨 Footer Gravity Meltdown & 🤖 WorthIt AI Chatbot',
     ],
-    tip: 'Catching the 10-Stage Boss unlocks the 👾 Hacker Terminal skin & secret 💎 Billionaire Mode!',
+    tip: 'Catching the 10-Stage Boss unlocks Secret 💎 Billionaire Mode & crowns Today’s Daily Champ!',
   },
 ];
 

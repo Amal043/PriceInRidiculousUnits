@@ -139,7 +139,7 @@ export function WalletMascot({ priceInInr, accent, celebrateToken, equippedHat }
         )}
       </AnimatePresence>
 
-      <div className="relative group inline-block">
+      <div className="relative group inline-block scale-90 sm:scale-100 origin-bottom-left">
         {/* Minimize Button */}
         <button
           type="button"
