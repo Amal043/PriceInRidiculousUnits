@@ -24,6 +24,7 @@ import { DreamGoalBar } from './components/DreamGoalBar';
 import { EconomyTicker } from './components/EconomyTicker';
 import { GravityMeltdown } from './components/GravityMeltdown';
 import { GuiltMeter } from './components/GuiltMeter';
+import { HackerSkinFX } from './components/HackerSkinFX';
 import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
 import { IstClockBadge } from './components/IstClockBadge';
 import { KidneyRateBadge } from './components/KidneyRateBadge';
@@ -2546,6 +2547,15 @@ export default function App() {
 
       {/* Indian Daily Soap Dramatic Zoom & Flash Overlay */}
       <SerialModeEffect activeDrama={activeDrama} />
+
+      {/* Hacker Terminal Skin Random Intrusion Popups & Danger HUD */}
+      <HackerSkinFX
+        activeSkin={activeSkin}
+        priceInInr={priceInInr}
+        itemName={itemName}
+        currency={currency}
+        inrPerUsd={INR_PER_USD}
+      />
 
       {/* Exciting Surprise Reveal / Reload Overlay */}
       <AnimatePresence>

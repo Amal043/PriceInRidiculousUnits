@@ -62,7 +62,7 @@ export function SkinSwitcher({
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-0.5">
                 {SKINS.map((skin) => {
                   const isUnlocked = unlockedSkins.includes(skin.id);
                   const isActive = activeSkin === skin.id;

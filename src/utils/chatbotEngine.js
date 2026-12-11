@@ -168,19 +168,19 @@ const INTENTS = [
   },
   {
     id: 'skins',
-    keywords: ['skin', 'skins', 'theme', 'themes', 'win95', 'windows 95', 'hacker', 'palette'],
+    keywords: ['skin', 'skins', 'theme', 'themes', 'win95', 'windows 95', 'hacker', 'palette', 'robotic', 'ancient', 'synthwave'],
     samples: [
       'how to unlock skins themes',
       'windows 95 win95 retro skin',
       'hacker terminal green theme',
+      'robotic ancient scroll synthwave theme',
       'change theme palette',
     ],
     reply: (ctx) =>
-      `🎨 **Unlockable Retro UI Skins** (Unlocked: ${ctx.unlockedSkins.length}/3):\n\n` +
-      `• **🎨 Neo-Brutalist:** Default.\n` +
+      `🎨 **6 UI Skins** (Unlocked: ${ctx.unlockedSkins.length}/6):\n\n` +
+      `• **🎨 Neo-Brutalist**, **🤖 Robotic Mecha HUD**, **🏛️ Ancient Scroll**, and **🕹️ Synthwave Arcade** are ready to try right now in the **🎨 Palette** menu!\n` +
       `• **💾 Windows 95 Retro:** Win **Play & Save 🎮** OR click **"You Convinced Me 🫡"** in **Battle Mode ⚔️**.\n` +
-      `• **👾 Hacker Terminal:** Catch the **10-Stage "Surprise Me"** Boss!\n` +
-      `• *Tip:* Click the **🎨 Palette** icon in the header to switch (or *"Skip & Unlock All"*).`,
+      `• **👾 Hacker Terminal:** Catch the **10-Stage "Surprise Me"** Boss!`,
   },
   {
     id: 'easter_eggs',
