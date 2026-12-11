@@ -373,7 +373,7 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
         ref={btnRef}
         type="button"
         onMouseEnter={() => {
-          if (chaosMode && stage < 9) advanceStage();
+          if (chaosMode && stage >= 1 && stage < 9) advanceStage();
         }}
         onClick={handleRealClick}
         animate={
