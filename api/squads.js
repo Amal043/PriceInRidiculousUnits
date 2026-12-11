@@ -120,8 +120,14 @@ export default async function handler(req, res) {
           : '';
       const amountInINR = Number(body.amountInINR);
 
-      if (!/^[A-Z0-9]{3,8}$/.test(cleanCode) || !cleanMember || !Number.isFinite(amountInINR) || amountInINR <= 0) {
-        return res.status(400).json({ error: 'Valid code, memberName, and amountInINR required.' });
+      if (
+        !/^[A-Z0-9]{3,8}$/.test(cleanCode) ||
+        !cleanMember ||
+        !Number.isFinite(amountInINR) ||
+        amountInINR <= 0 ||
+        amountInINR > 100000000
+      ) {
+        return res.status(400).json({ error: 'Valid code, memberName, and reasonable amountInINR required.' });
       }
 
       const squad = await squadsCol.findOne({ code: cleanCode });

@@ -34,8 +34,8 @@ export default async function handler(req, res) {
           ? body.username.trim().slice(0, 24)
           : 'Someone';
 
-      if (!item || !Number.isFinite(priceInINR) || priceInINR <= 0) {
-        return res.status(400).json({ error: 'Valid item and positive priceInINR are required.' });
+      if (!item || !Number.isFinite(priceInINR) || priceInINR <= 0 || priceInINR > 100000000) {
+        return res.status(400).json({ error: 'Valid item and reasonable positive priceInINR are required.' });
       }
 
       const doc = {

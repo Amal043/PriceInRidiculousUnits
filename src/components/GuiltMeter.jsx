@@ -112,32 +112,109 @@ const DEVIL_EXCUSES = [
   ],
 ];
 
-export function computeGuilt(priceInInr) {
-  if (priceInInr <= 0) {
-    return { score: 0, tier: TIERS[0] };
+const ESSENTIAL_KEYWORDS = [
+  'book', 'course', 'laptop', 'medicine', 'grocer', 'rent', 'bill', 'fees',
+  'tuition', 'health', 'doctor', 'milk', 'ration', 'ticket', 'train', 'bus',
+];
+const IMPULSE_KEYWORDS = [
+  'sneaker', 'shoe', 'watch', 'gaming', 'console', 'ps5', 'bag', 'perfume',
+  'party', 'pub', 'zomato', 'swiggy', 'makeup', 'headphone', 'earbud', 'airpod',
+  'iphone', 'macbook', 'hoodie', 'concert', 'coffee',
+];
+
+function getSavedMonthlyIncomeInr() {
+  try {
+    const raw = localStorage.getItem('worthit_life_income_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const val = Number(parsed?.incomeInr ?? parsed);
+      if (Number.isFinite(val) && val > 0) return val;
+    }
+  } catch {
+    // Ignore
   }
-  if (priceInInr < 500) {
-    const score = Math.round((priceInInr / 500) * 20);
-    return { score, tier: TIERS[0] };
-  }
-  if (priceInInr < 2500) {
-    const score = Math.round(21 + ((priceInInr - 500) / 2000) * 24);
-    return { score, tier: TIERS[1] };
-  }
-  if (priceInInr < 10000) {
-    const score = Math.round(46 + ((priceInInr - 2500) / 7500) * 24);
-    return { score, tier: TIERS[2] };
-  }
-  if (priceInInr < 50000) {
-    const score = Math.round(71 + ((priceInInr - 10000) / 40000) * 19);
-    return { score, tier: TIERS[3] };
-  }
-  const score = Math.min(100, Math.round(91 + ((priceInInr - 50000) / 50000) * 9));
-  return { score, tier: TIERS[4] };
+  return null;
 }
 
-export function GuiltMeter({ priceInInr, modeId, itemName, guiltOverride = null, onOpenCaptcha }) {
-  const computed = computeGuilt(priceInInr);
+export function computeGuilt(priceInInr, { itemName = '', isDangerZone = false } = {}) {
+  if (priceInInr <= 0) {
+    return { score: 0, tier: TIERS[0], factors: [] };
+  }
+
+  // 1. Base logarithmic/bracketed price score (0–85)
+  let baseScore = 0;
+  if (priceInInr < 500) {
+    baseScore = (priceInInr / 500) * 18;
+  } else if (priceInInr < 2500) {
+    baseScore = 18 + ((priceInInr - 500) / 2000) * 20;
+  } else if (priceInInr < 10000) {
+    baseScore = 38 + ((priceInInr - 2500) / 7500) * 20;
+  } else if (priceInInr < 50000) {
+    baseScore = 58 + ((priceInInr - 10000) / 40000) * 20;
+  } else {
+    baseScore = Math.min(90, 78 + ((priceInInr - 50000) / 80000) * 12);
+  }
+
+  const factors = [`💵 Price Base: ${Math.round(baseScore)} pts`];
+
+  // 2. Real Monthly Income / Budget Ratio modifier (-5 to +20)
+  const monthlyIncome = getSavedMonthlyIncomeInr();
+  let incomeDelta = 0;
+  if (monthlyIncome) {
+    const pctOfMonth = (priceInInr / monthlyIncome) * 100;
+    if (pctOfMonth >= 50) incomeDelta = 20;
+    else if (pctOfMonth >= 25) incomeDelta = 12;
+    else if (pctOfMonth >= 10) incomeDelta = 5;
+    else if (pctOfMonth < 3) incomeDelta = -5;
+    factors.push(
+      `📊 ${pctOfMonth < 1 ? pctOfMonth.toFixed(1) : Math.round(pctOfMonth)}% of Month (${
+        incomeDelta >= 0 ? `+${incomeDelta}` : incomeDelta
+      })`
+    );
+  }
+
+  // 3. Item Category Intent modifier (-10 to +10)
+  const lower = String(itemName || '').toLowerCase();
+  let categoryDelta = 0;
+  if (ESSENTIAL_KEYWORDS.some((kw) => lower.includes(kw))) {
+    categoryDelta = -10;
+    factors.push('📚 Essential (-10)');
+  } else if (IMPULSE_KEYWORDS.some((kw) => lower.includes(kw))) {
+    categoryDelta = 10;
+    factors.push('🛍️ High-Impulse (+10)');
+  }
+
+  // 4. Late-Night 2 AM Danger Zone (+12)
+  let nightDelta = 0;
+  if (isDangerZone) {
+    nightDelta = 12;
+    factors.push('🌙 2 AM Tax (+12)');
+  }
+
+  const score = Math.max(0, Math.min(100, Math.round(baseScore + incomeDelta + categoryDelta + nightDelta)));
+  const tier =
+    score <= 20
+      ? TIERS[0]
+      : score <= 45
+        ? TIERS[1]
+        : score <= 70
+          ? TIERS[2]
+          : score <= 90
+            ? TIERS[3]
+            : TIERS[4];
+
+  return { score, tier, factors };
+}
+
+export function GuiltMeter({
+  priceInInr,
+  modeId,
+  itemName,
+  isDangerZone = false,
+  guiltOverride = null,
+  onOpenCaptcha,
+}) {
+  const computed = computeGuilt(priceInInr, { itemName, isDangerZone });
   const score = guiltOverride ? guiltOverride.score : computed.score;
   const barColor = guiltOverride ? guiltOverride.barColor : computed.tier.barColor;
   const badgeBg = guiltOverride ? guiltOverride.badgeBg : computed.tier.badgeBg;
@@ -241,6 +318,20 @@ export function GuiltMeter({ priceInInr, modeId, itemName, guiltOverride = null,
           <div />
         </div>
       </div>
+
+      {/* Factor Breakdown Pills */}
+      {!guiltOverride && computed.factors.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {computed.factors.map((f) => (
+            <span
+              key={f}
+              className="px-2 py-0.5 rounded-full bg-[#FAFAFA] border border-[#18181B] text-[10px] font-extrabold text-zinc-700"
+            >
+              {f}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Mode-Specific Verdict Roast */}
       <p className="mt-3 text-xs sm:text-sm font-bold text-[#18181B] bg-[#FAFAFA] border-2 border-[#18181B] rounded-xl px-3.5 py-2">

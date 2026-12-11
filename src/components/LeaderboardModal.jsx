@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { LogOut, Trophy, UserPlus, LogIn, X } from 'lucide-react';
+import { getTodayBossMutation } from '../utils/dailyMutation';
 import {
+  fetchDailyLeaderboard,
   fetchLeaderboard,
   loginUser,
   logoutUser,
   registerUser,
   submitScore,
 } from '../utils/leaderboard';
-import { playPop, playVictory } from '../utils/sound';
+import { playPop, playSwitch, playVictory } from '../utils/sound';
 
 const AVATAR_CHOICES = ['😎', '⚡', '🥟', '☕', '💪', '🩴', '🤡', '🦊', '🚀', '💸'];
 
@@ -20,6 +22,8 @@ export function LeaderboardModal({
   onClearPendingScore,
   onClose,
 }) {
+  const todayMutation = getTodayBossMutation();
+  const [boardTab, setBoardTab] = useState('all'); // 'all' | 'daily'
   const [authTab, setAuthTab] = useState('register'); // 'register' | 'login'
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -27,6 +31,7 @@ export function LeaderboardModal({
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [board, setBoard] = useState([]);
+  const [dailyBoard, setDailyBoard] = useState([]);
   const [isLoadingBoard, setIsLoadingBoard] = useState(true);
 
   useEffect(() => {
@@ -46,17 +51,27 @@ export function LeaderboardModal({
         const updated = await submitScore(
           currentUser,
           pendingScore.timeSeconds,
-          pendingScore.badge
+          pendingScore.badge,
+          {
+            mutationId: pendingScore.mutationId || todayMutation.id,
+            mutationDate: pendingScore.mutationDate || todayMutation.dateKey,
+          }
         );
+        const daily = await fetchDailyLeaderboard(todayMutation.dateKey);
         if (active) {
           setBoard(updated);
+          setDailyBoard(daily);
           setIsLoadingBoard(false);
           onClearPendingScore?.();
         }
       } else {
-        const list = await fetchLeaderboard();
+        const [list, daily] = await Promise.all([
+          fetchLeaderboard(),
+          fetchDailyLeaderboard(todayMutation.dateKey),
+        ]);
         if (active) {
           setBoard(list);
+          setDailyBoard(daily);
           setIsLoadingBoard(false);
         }
       }
@@ -88,12 +103,21 @@ export function LeaderboardModal({
     onUserChange(res.user);
 
     if (pendingScore) {
-      const updated = await submitScore(res.user, pendingScore.timeSeconds, pendingScore.badge);
+      const updated = await submitScore(res.user, pendingScore.timeSeconds, pendingScore.badge, {
+        mutationId: pendingScore.mutationId || todayMutation.id,
+        mutationDate: pendingScore.mutationDate || todayMutation.dateKey,
+      });
+      const daily = await fetchDailyLeaderboard(todayMutation.dateKey);
       setBoard(updated);
+      setDailyBoard(daily);
       onClearPendingScore?.();
     } else {
-      const list = await fetchLeaderboard();
+      const [list, daily] = await Promise.all([
+        fetchLeaderboard(),
+        fetchDailyLeaderboard(todayMutation.dateKey),
+      ]);
       setBoard(list);
+      setDailyBoard(daily);
     }
     setIsSubmitting(false);
   };
@@ -294,83 +318,147 @@ export function LeaderboardModal({
           ) : (
             /* Leaderboard Table */
             <div className="space-y-3">
-              {isLoadingBoard ? (
-                <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
-                  Loading Leaderboard...
+              {/* All-Time vs Today's Mutation Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSwitch();
+                      setBoardTab('all');
+                    }}
+                    style={boardTab === 'all' ? { backgroundColor: accent } : undefined}
+                    className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
+                      boardTab === 'all' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
+                    }`}
+                  >
+                    🏆 All-Time
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSwitch();
+                      setBoardTab('daily');
+                    }}
+                    style={boardTab === 'daily' ? { backgroundColor: accent } : undefined}
+                    className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
+                      boardTab === 'daily' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
+                    }`}
+                  >
+                    ⚡ Today&apos;s Mutation
+                  </button>
                 </div>
-              ) : board.length === 0 ? (
-                <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-6 text-center space-y-2">
-                  <div className="text-4xl">🏁</div>
-                  <div className="text-base font-black text-[#18181B]">
-                    No Speedrun Times Yet!
-                  </div>
-                  <p className="text-xs font-bold text-zinc-600">
-                    Catch the 7-stage &ldquo;Surprise Me 🎲&rdquo; boss to set the very first real
-                    record on the board.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {userRankIdx >= 0 && (
-                    <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex items-center justify-between gap-2">
-                      <div className="text-xs sm:text-sm font-extrabold">
-                        Your Rank: <span className="text-base">#{userRankIdx + 1}</span>
-                      </div>
-                      <div className="text-xs font-bold text-zinc-600">
-                        {userRankIdx === 0
-                          ? '👑 You are #1! Undisputed Boss!'
-                          : `Beat #${userRankIdx} (${board[userRankIdx - 1].bestTime.toFixed(2)}s) to climb!`}
-                      </div>
+
+                <span className="text-[11px] font-extrabold text-zinc-600">
+                  {todayMutation.emoji} {todayMutation.title}
+                </span>
+              </div>
+
+              {(() => {
+                const activeList = boardTab === 'daily' ? dailyBoard : board;
+                const activeRankIdx = currentUser
+                  ? activeList.findIndex(
+                      (r) => r.id === currentUser.id || r.username === currentUser.username
+                    )
+                  : -1;
+
+                if (isLoadingBoard) {
+                  return (
+                    <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
+                      Loading Leaderboard...
                     </div>
-                  )}
+                  );
+                }
 
-                  <div className="space-y-2">
-                    {board.map((row, idx) => {
-                      const isMe =
-                        currentUser &&
-                        (row.id === currentUser.id || row.username === currentUser.username);
-                      const medal =
-                        idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                if (activeList.length === 0) {
+                  return (
+                    <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-6 text-center space-y-2">
+                      <div className="text-4xl">
+                        {boardTab === 'daily' ? todayMutation.emoji : '🏁'}
+                      </div>
+                      <div className="text-base font-black text-[#18181B]">
+                        {boardTab === 'daily'
+                          ? `No ${todayMutation.title} Times Today!`
+                          : 'No Speedrun Times Yet!'}
+                      </div>
+                      <p className="text-xs font-bold text-zinc-600">
+                        Catch the 10-stage &ldquo;Surprise Me 🎲&rdquo; boss to claim{' '}
+                        {boardTab === 'daily' ? "today's Daily Champion crown" : 'the #1 spot'}.
+                      </p>
+                    </div>
+                  );
+                }
 
-                      return (
-                        <div
-                          key={row.id}
-                          style={isMe ? { backgroundColor: accent } : undefined}
-                          className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
-                            isMe ? 'shadow-brutal-sm' : 'bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-7 text-center font-black text-sm shrink-0">
-                              {medal}
-                            </span>
-                            <span className="text-xl shrink-0">{row.avatar}</span>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-extrabold text-sm truncate">
-                                  {row.username}
-                                </span>
-                                {isMe && (
-                                  <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
-                                    YOU
+                return (
+                  <>
+                    {activeRankIdx >= 0 && (
+                      <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex items-center justify-between gap-2">
+                        <div className="text-xs sm:text-sm font-extrabold">
+                          Your Rank: <span className="text-base">#{activeRankIdx + 1}</span>
+                        </div>
+                        <div className="text-xs font-bold text-zinc-600">
+                          {activeRankIdx === 0
+                            ? boardTab === 'daily'
+                              ? "👑 Today's Daily Champion!"
+                              : '👑 You are #1! Undisputed Boss!'
+                            : `Beat #${activeRankIdx} (${activeList[activeRankIdx - 1].bestTime.toFixed(2)}s) to climb!`}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      {activeList.map((row, idx) => {
+                        const isMe =
+                          currentUser &&
+                          (row.id === currentUser.id || row.username === currentUser.username);
+                        const medal =
+                          idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+
+                        return (
+                          <div
+                            key={`${row.id}-${row.username}`}
+                            style={isMe ? { backgroundColor: accent } : undefined}
+                            className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
+                              isMe ? 'shadow-brutal-sm' : 'bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="w-7 text-center font-black text-sm shrink-0">
+                                {medal}
+                              </span>
+                              <span className="text-xl shrink-0">{row.avatar}</span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-extrabold text-sm truncate">
+                                    {row.username}
                                   </span>
-                                )}
-                              </div>
-                              <div className="text-[11px] font-bold text-zinc-600 truncate">
-                                {row.badge}
+                                  {idx === 0 && boardTab === 'daily' && (
+                                    <span className="px-1.5 py-0.5 rounded-full bg-amber-300 border border-[#18181B] text-[9px] font-black">
+                                      👑 DAILY CHAMP
+                                    </span>
+                                  )}
+                                  {isMe && (
+                                    <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
+                                      YOU
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] font-bold text-zinc-600 truncate">
+                                  {row.badge}
+                                </div>
                               </div>
                             </div>
-                          </div>
 
-                          <div className="font-mono font-black text-sm sm:text-base shrink-0">
-                            {row.bestTime.toFixed(2)}s
+                            <div className="font-mono font-black text-sm sm:text-base shrink-0">
+                              {row.bestTime.toFixed(2)}s
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
         </div>

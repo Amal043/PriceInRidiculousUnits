@@ -2,6 +2,7 @@ const USERS_KEY = 'worthit_users_v1';
 const SESSION_KEY = 'worthit_session_v1';
 const TOKEN_KEY = 'worthit_auth_token_v1';
 const SCORES_KEY = 'worthit_leaderboard_v1';
+const DAILY_SCORES_KEY = 'worthit_daily_scores_v1';
 
 function readJson(key, fallback) {
   try {
@@ -143,10 +144,46 @@ export async function loginUser({ username, password }) {
   return { user: session };
 }
 
-export async function submitScore(user, timeSeconds, badge = 'Certified Impulse Goblin') {
+export async function fetchDailyLeaderboard(dateKey) {
+  const safeDate =
+    typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
+      ? dateKey
+      : new Date().toISOString().slice(0, 10);
+  try {
+    const res = await fetch(`/api/leaderboard?scope=daily&date=${encodeURIComponent(safeDate)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.board)) return data.board;
+    }
+  } catch {
+    // Fallback to localStorage in offline mode
+  }
+  const allDaily = readJson(DAILY_SCORES_KEY, {});
+  const list = Array.isArray(allDaily?.[safeDate]) ? allDaily[safeDate] : [];
+  return [...list].sort((a, b) => a.bestTime - b.bestTime);
+}
+
+export async function submitScore(
+  user,
+  timeSeconds,
+  badge = 'Certified Impulse Goblin',
+  mutationMeta = null
+) {
   if (!user || typeof timeSeconds !== 'number' || timeSeconds <= 0) {
     return fetchLeaderboard();
   }
+
+  const rounded = Number(timeSeconds.toFixed(2));
+  const payload = {
+    timeSeconds,
+    badge,
+    ...(mutationMeta?.mutationDate && mutationMeta?.mutationId
+      ? {
+          mutationDate: mutationMeta.mutationDate,
+          mutationId: mutationMeta.mutationId,
+        }
+      : {}),
+  };
 
   const token = getAuthToken();
   if (token) {
@@ -157,7 +194,7 @@ export async function submitScore(user, timeSeconds, badge = 'Certified Impulse 
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ timeSeconds, badge }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         const data = await res.json();
@@ -168,9 +205,39 @@ export async function submitScore(user, timeSeconds, badge = 'Certified Impulse 
     }
   }
 
+  if (mutationMeta?.mutationDate && mutationMeta?.mutationId) {
+    const allDaily = readJson(DAILY_SCORES_KEY, {});
+    const dayList = Array.isArray(allDaily[mutationMeta.mutationDate])
+      ? [...allDaily[mutationMeta.mutationDate]]
+      : [];
+    const dIdx = dayList.findIndex(
+      (entry) => entry.id === user.id || entry.username === user.username
+    );
+    if (dIdx >= 0) {
+      if (rounded < dayList[dIdx].bestTime) {
+        dayList[dIdx] = {
+          ...dayList[dIdx],
+          bestTime: rounded,
+          avatar: user.avatar,
+          badge,
+        };
+      }
+    } else {
+      dayList.push({
+        id: user.id,
+        username: user.username,
+        avatar: user.avatar,
+        bestTime: rounded,
+        badge,
+        mutationId: mutationMeta.mutationId,
+      });
+    }
+    allDaily[mutationMeta.mutationDate] = dayList.sort((a, b) => a.bestTime - b.bestTime);
+    writeJson(DAILY_SCORES_KEY, allDaily);
+  }
+
   const board = getLocalLeaderboard();
   const idx = board.findIndex((entry) => entry.id === user.id || entry.username === user.username);
-  const rounded = Number(timeSeconds.toFixed(2));
 
   if (idx >= 0) {
     if (rounded < board[idx].bestTime) {

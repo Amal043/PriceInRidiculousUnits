@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Dices } from 'lucide-react';
+import { getTodayBossMutation } from '../utils/dailyMutation';
 import { playBoing, playDice, playPop, playSwitch, playVictory } from '../utils/sound';
 
 const EDGE_PADDING = 24;
@@ -84,8 +85,9 @@ function clampPos(x, y) {
 }
 
 export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise }) {
+  const todayMutation = getTodayBossMutation();
   const [stage, setStage] = useState(0);
-  const [shieldHp, setShieldHp] = useState(3);
+  const [shieldHp, setShieldHp] = useState(todayMutation.shieldHp);
   const [chaosMode, setChaosMode] = useState(true);
   const [hasBeatenOnce, setHasBeatenOnce] = useState(false);
 
@@ -160,17 +162,26 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
     playSwitch();
 
     if (nextStage === 4) {
-      // 4-Decoy Swarm
+      // Decoy Swarm (4 normally, 6 on DECOY_X2 mutation)
       const d1 = clampPos(nextPos.x - 150, nextPos.y - 74);
       const d2 = clampPos(nextPos.x + 130, nextPos.y + 68);
       const d3 = clampPos(nextPos.x - 110, nextPos.y + 76);
       const d4 = clampPos(nextPos.x + 125, nextPos.y - 68);
-      setDecoys([
+      const baseDecoys = [
         { id: 'decoy-1', label: 'Click Me! 🎲', x: d1.x, y: d1.y },
         { id: 'decoy-2', label: 'Real One 🎁', x: d2.x, y: d2.y },
         { id: 'decoy-3', label: 'Free Money 💸', x: d3.x, y: d3.y },
         { id: 'decoy-4', label: '100% Legit 🔥', x: d4.x, y: d4.y },
-      ]);
+      ];
+      if (todayMutation.decoyCount > 4) {
+        const d5 = clampPos(nextPos.x, nextPos.y - 110);
+        const d6 = clampPos(nextPos.x, nextPos.y + 110);
+        baseDecoys.push(
+          { id: 'decoy-5', label: 'Tap Fast! ⚡', x: d5.x, y: d5.y },
+          { id: 'decoy-6', label: 'Trust Me 🤡', x: d6.x, y: d6.y }
+        );
+      }
+      setDecoys(baseDecoys);
     } else if (nextStage === 5) {
       setDecoys([]);
     } else if (nextStage === 8) {
@@ -187,15 +198,15 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
         }, 380),
       ];
     } else if (nextStage === 9) {
-      setShieldHp(3);
+      setShieldHp(todayMutation.shieldHp);
     }
   };
 
-  // Stage 2 & Stage 6 Proximity Radar (110px)
+  // Stage 2 & Stage 6 Proximity Radar (scales with Daily Mutation)
   useEffect(() => {
     if (!chaosMode || (stage !== 2 && stage !== 6)) return;
 
-    const radius = stage === 2 ? 110 : 100;
+    const radius = stage === 2 ? todayMutation.radarRadius : Math.max(100, todayMutation.radarRadius - 10);
     const handleMouseMove = (e) => {
       if (!btnRef.current) return;
       const rect = btnRef.current.getBoundingClientRect();
@@ -238,10 +249,15 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
       playVictory();
       setDecoys([]);
       setStage(0);
-      setShieldHp(3);
+      setShieldHp(todayMutation.shieldHp);
       setHasBeatenOnce(true);
       setChaosMode(false);
-      onBossCatch({ elapsedSec, penaltySec });
+      onBossCatch({
+        elapsedSec,
+        penaltySec,
+        mutationId: todayMutation.id,
+        mutationDate: todayMutation.dateKey,
+      });
       return;
     }
 
@@ -264,7 +280,7 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
   const toggleChaosMode = () => {
     playPop();
     setStage(0);
-    setShieldHp(3);
+    setShieldHp(todayMutation.shieldHp);
     setDecoys([]);
     setChaosMode((prev) => !prev);
   };
@@ -296,6 +312,10 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
             <span>⏱️ {(liveMs / 1000).toFixed(2)}s</span>
             <span className="text-zinc-400">|</span>
             <span style={{ color: accent }}>Stage {stage}/10</span>
+            <span className="hidden sm:inline text-zinc-400">|</span>
+            <span className="hidden sm:inline text-[11px] text-amber-300">
+              {todayMutation.emoji} {todayMutation.title}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -353,6 +373,16 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
         ))}
       </AnimatePresence>
 
+      {/* Daily Mutation Tag above Floating Home Button */}
+      {chaosMode && isFloatingHome && !hasBeatenOnce && (
+        <div
+          title={todayMutation.desc}
+          className="fixed bottom-16 right-4 sm:bottom-20 sm:right-7 z-40 px-2.5 py-0.5 rounded-full bg-[#18181B] text-amber-300 border-2 border-[#18181B] shadow-brutal-sm text-[10px] font-black pointer-events-none"
+        >
+          ⚡ Today: {todayMutation.emoji} {todayMutation.title}
+        </div>
+      )}
+
       {/* Chaos Mode / Normal Mode Toggle Pill */}
       {hasBeatenOnce && isFloatingHome && (
         <motion.button
@@ -389,14 +419,19 @@ export function RunawaySurpriseButton({ accent, onBossCatch, onNormalSurprise })
                   y: 0,
                 }
               : isShieldBoss
-                ? { backgroundColor: '#A855F7', scale: 1.05, rotate: 0, opacity: 1 }
+                ? { backgroundColor: '#A855F7', scale: 1.05 * todayMutation.scaleFactor, rotate: 0, opacity: 1 }
                 : isGhost
-                  ? { backgroundColor: accent, scale: 0.95, rotate: 0, opacity: 0.28 }
+                  ? { backgroundColor: accent, scale: 0.95 * todayMutation.scaleFactor, rotate: 0, opacity: 0.28 }
                   : isFlippedShrink
-                    ? { backgroundColor: accent, scale: 0.78, rotate: 180, opacity: 1 }
+                    ? { backgroundColor: accent, scale: 0.78 * todayMutation.scaleFactor, rotate: 180, opacity: 1 }
                     : isFakeDisabled
-                      ? { backgroundColor: '#D4D4D8', scale: 0.95, rotate: 0, opacity: 1 }
-                      : { backgroundColor: accent, scale: 1, rotate: 0, opacity: 1 }
+                      ? { backgroundColor: '#D4D4D8', scale: 0.95 * todayMutation.scaleFactor, rotate: 0, opacity: 1 }
+                      : {
+                          backgroundColor: accent,
+                          scale: todayMutation.scaleFactor,
+                          rotate: todayMutation.spinny ? [0, -14, 14, 0] : 0,
+                          opacity: 1,
+                        }
         }
         transition={
           isExhausted

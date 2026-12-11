@@ -429,7 +429,7 @@ export function playChime() {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, start);
 
-    gain.gain.setValueAtTime(0.09, start);
+    gain.gain.setValueAtTime(0.13, start);
     gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
 
     osc.connect(gain);
@@ -453,7 +453,7 @@ export function playWhoosh() {
   osc.frequency.setValueAtTime(220, now);
   osc.frequency.exponentialRampToValueAtTime(480, now + 0.09);
 
-  gain.gain.setValueAtTime(0.05, now);
+  gain.gain.setValueAtTime(0.11, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
 
   osc.connect(gain);
@@ -476,13 +476,85 @@ export function playZap() {
   osc.frequency.setValueAtTime(720, now);
   osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
 
-  gain.gain.setValueAtTime(0.06, now);
+  gain.gain.setValueAtTime(0.11, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
 
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
   osc.stop(now + 0.1);
+}
+
+/** Playful error buzz for traps, failed checks, or fake OS update */
+export function playErrorBuzz() {
+  if (isMuted) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(160, now);
+  osc.frequency.linearRampToValueAtTime(110, now + 0.18);
+
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.22);
+}
+
+/** Crisp 4-note major chord chime for milestones and goal unlocks */
+export function playSuccessChord() {
+  if (isMuted) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+  const now = ctx.currentTime;
+
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const start = now + i * 0.04;
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, start);
+
+    gain.gain.setValueAtTime(0.12, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.3);
+  });
+}
+
+/** Rapid card shuffle clicks for Spin Random Tool */
+export function playShuffle() {
+  if (isMuted) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  for (let i = 0; i < 4; i++) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const start = now + i * 0.045;
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(320 + i * 110, start);
+    gain.gain.setValueAtTime(0.07, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.035);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.04);
+  }
 }
 
 

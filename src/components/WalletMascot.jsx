@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { WALLET_HATS } from '../utils/dailyLoot';
 import { playPop, playSqueak } from '../utils/sound';
 
 const SARCASTIC_LINES = [
@@ -19,7 +20,8 @@ function getMood(priceInInr) {
   return 'happy';
 }
 
-export function WalletMascot({ priceInInr, accent, celebrateToken }) {
+export function WalletMascot({ priceInInr, accent, celebrateToken, equippedHat }) {
+  const activeHat = WALLET_HATS.find((h) => h.id === equippedHat);
   const [minimized, setMinimized] = useState(false);
   const [speech, setSpeech] = useState(null);
   const [isCelebrating, setIsCelebrating] = useState(false);
@@ -212,8 +214,16 @@ export function WalletMascot({ priceInInr, accent, celebrateToken }) {
           whileHover={{ scale: 1.08 }}
           whileTap={{ scale: 0.92 }}
           aria-label="Interactive Wallet Pet"
-          className="cursor-pointer focus:outline-none block"
+          className="cursor-pointer focus:outline-none block relative"
         >
+          {activeHat && (
+            <span
+              title={activeHat.name}
+              className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 text-2xl drop-shadow-[2px_2px_0px_#18181B] z-10"
+            >
+              {activeHat.emoji}
+            </span>
+          )}
           <svg
             width="78"
             height="68"

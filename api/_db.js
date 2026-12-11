@@ -51,23 +51,44 @@ export function classifyServerError(err) {
   return 'Server error. Please check Vercel function logs.';
 }
 
+function stripUnsafeKeys(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+  const clean = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    clean[k] = v;
+  }
+  return clean;
+}
+
 export async function parseRequestBody(req) {
-  if (req.body && typeof req.body === 'object') return req.body;
+  if (req.body && typeof req.body === 'object') return stripUnsafeKeys(req.body);
   if (typeof req.body === 'string') {
+    if (req.body.length > 16384) return {};
     try {
-      return JSON.parse(req.body);
+      return stripUnsafeKeys(JSON.parse(req.body));
     } catch {
       return {};
     }
   }
   return new Promise((resolve) => {
     let raw = '';
+    let size = 0;
+    let aborted = false;
     req.on('data', (chunk) => {
+      if (aborted) return;
+      size += chunk.length;
+      if (size > 16384) {
+        aborted = true;
+        resolve({});
+        return;
+      }
       raw += chunk;
     });
     req.on('end', () => {
+      if (aborted) return;
       try {
-        resolve(raw ? JSON.parse(raw) : {});
+        resolve(raw ? stripUnsafeKeys(JSON.parse(raw)) : {});
       } catch {
         resolve({});
       }

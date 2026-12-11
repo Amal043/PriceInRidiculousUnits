@@ -14,7 +14,6 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { BillionaireFlexBar } from './components/BillionaireFlexBar';
 import { BrokeOMeterLeaderboard } from './components/BrokeOMeterLeaderboard';
 import { CartBuilderStrip } from './components/CartBuilderStrip';
 import { ConversionCard } from './components/ConversionCard';
@@ -28,10 +27,8 @@ import { GuiltMeter } from './components/GuiltMeter';
 import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
 import { KidneyRateBadge } from './components/KidneyRateBadge';
 import { LifeCostConverter } from './components/LifeCostConverter';
-import { PanicOverlay } from './components/PanicOverlay';
 import { RunawaySurpriseButton } from './components/RunawaySurpriseButton';
 import { SerialModeEffect } from './components/SerialModeEffect';
-import { ShaadiBioStrip } from './components/ShaadiBioStrip';
 import { SkinSwitcher } from './components/SkinSwitcher';
 import { SurpriseRevealOverlay } from './components/SurpriseRevealOverlay';
 import { TimeTravelCard } from './components/TimeTravelCard';
@@ -55,6 +52,9 @@ const CustomImpulseModal = lazy(() =>
 );
 const CustomUnitModal = lazy(() =>
   import('./components/CustomUnitModal').then((m) => ({ default: m.CustomUnitModal }))
+);
+const DailyLootModal = lazy(() =>
+  import('./components/DailyLootModal').then((m) => ({ default: m.DailyLootModal }))
 );
 const FakeUpdateOverlay = lazy(() =>
   import('./components/FakeUpdateOverlay').then((m) => ({ default: m.FakeUpdateOverlay }))
@@ -112,14 +112,19 @@ const WelcomeGuideModal = lazy(() =>
 );
 import { INR_PER_USD, MODES, QUICK_CHIPS, SECRET_MODE, SURPRISE_PRESETS } from './data/units';
 import { getSavedUserLocation, hasSavedUserLocation } from './utils/communityApi';
+import { canClaimTodayLoot, consumeArcadeBoost, loadDailyLootState } from './utils/dailyLoot';
 import { getCurrentUser } from './utils/leaderboard';
 import { ACHIEVEMENT_BADGES, getStreakState, recordResistAction } from './utils/streak';
 import { extractProductFromUrl } from './utils/urlParser';
 import {
   playAlarm,
+  playChime,
   playCoin,
+  playErrorBuzz,
   playPop,
   playSerialDrama,
+  playShuffle,
+  playSuccessChord,
   playSwitch,
   playVictory,
   playWhoosh,
@@ -259,11 +264,10 @@ export default function App() {
   const [unlockedSkins, setUnlockedSkins] = useState(() => getUnlockedSkins());
   const [skinUnlockToast, setSkinUnlockToast] = useState(null);
 
-  // Phase 9: Wallet Mascot, Incoming Call & Panic Camouflage
+  // Phase 9: Wallet Mascot & Incoming Call
   const [walletCelebrateToken, setWalletCelebrateToken] = useState(0);
   const [showCallModal, setShowCallModal] = useState(false);
   const [callDeclineToast, setCallDeclineToast] = useState(null);
-  const [panicMode, setPanicMode] = useState(false);
 
   // Phase 10: Fun Tools Modals
   const [showRouletteModal, setShowRouletteModal] = useState(false);
@@ -314,6 +318,9 @@ export default function App() {
     }
   });
   const [funToolsTab, setFunToolsTab] = useState('all'); // 'all' | 'games' | 'pranks'
+  const [lootState, setLootState] = useState(() => loadDailyLootState());
+  const [showLootModal, setShowLootModal] = useState(false);
+  const canClaimLoot = canClaimTodayLoot(lootState);
 
   // Enhancements: Daily Streak & Badges, Challenge Banner, Link Extractor, Regret Wrapped
   const [streakState, setStreakState] = useState(() => getStreakState());
@@ -431,24 +438,6 @@ export default function App() {
       // Ignore
     }
   }, [serialMode]);
-
-  // Global Shift + P shortcut for Panic Camouflage Mode
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      const tag = e.target?.tagName?.toUpperCase();
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
-      if (e.shiftKey && e.key.toLowerCase() === 'p') {
-        e.preventDefault();
-        setPanicMode((prev) => {
-          const next = !prev;
-          if (next) stopRingtone();
-          return next;
-        });
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -690,7 +679,7 @@ export default function App() {
     setPendingReveal({ type: revealType, pick, bossMeta: null });
   };
 
-  const triggerCreativeSurprise = (winningPick, elapsedSec, penaltySec) => {
+  const triggerCreativeSurprise = (winningPick, elapsedSec, penaltySec, mutationMeta = {}) => {
     const eventRoll = Math.floor(Math.random() * 4); // 0..3
     const badge = RARE_BADGES[Math.floor(Math.random() * RARE_BADGES.length)];
     let surpriseLabel = '';
@@ -725,7 +714,12 @@ export default function App() {
       surpriseLabel = '🌧️ Screen-Wide Emoji Rain!';
     }
 
-    setPendingScore({ timeSeconds: elapsedSec, badge });
+    setPendingScore({
+      timeSeconds: elapsedSec,
+      badge,
+      mutationId: mutationMeta.mutationId,
+      mutationDate: mutationMeta.mutationDate,
+    });
     setVictoryCard({
       elapsedSec,
       penaltySec,
@@ -749,7 +743,7 @@ export default function App() {
     setUnlockedSkins(SKINS.map((s) => s.id));
   };
 
-  const handleBossCatch = ({ elapsedSec, penaltySec }) => {
+  const handleBossCatch = ({ elapsedSec, penaltySec, mutationId, mutationDate }) => {
     unlockSkin('hacker');
     const winningPick = SURPRISE_PRESETS[Math.floor(Math.random() * SURPRISE_PRESETS.length)];
     const types = ['slot', 'lootbox', 'decrypt'];
@@ -757,7 +751,7 @@ export default function App() {
     setPendingReveal({
       type: revealType,
       pick: winningPick,
-      bossMeta: { elapsedSec, penaltySec },
+      bossMeta: { elapsedSec, penaltySec, mutationId, mutationDate },
     });
   };
 
@@ -770,7 +764,10 @@ export default function App() {
     setTimeout(() => setConfettiBurst(false), 1200);
     if (bossMeta) {
       setStreakState(recordResistAction({ totalSavedInr, bossDefeated: true }));
-      triggerCreativeSurprise(pick, bossMeta.elapsedSec, bossMeta.penaltySec);
+      triggerCreativeSurprise(pick, bossMeta.elapsedSec, bossMeta.penaltySec, {
+        mutationId: bossMeta.mutationId,
+        mutationDate: bossMeta.mutationDate,
+      });
     }
   };
 
@@ -796,6 +793,7 @@ export default function App() {
   const handleSaveMoney = (amountInr) => {
     if (typeof amountInr === 'number' && amountInr > 0) {
       playCoin();
+      playSuccessChord();
       const nextTotal = totalSavedInr + amountInr;
       setTotalSavedInr(nextTotal);
       setStreakState(recordResistAction({ totalSavedInr: nextTotal }));
@@ -812,6 +810,7 @@ export default function App() {
 
   const handleTriggerMeltdown = () => {
     playAlarm();
+    playErrorBuzz();
     setMeltdownShake(true);
     setIsCollapsed(true);
     setTimeout(() => setMeltdownShake(false), 500);
@@ -1047,6 +1046,27 @@ export default function App() {
               <span>❓ Guide</span>
             </motion.button>
 
+            {/* Daily Mystery Loot Box Pill */}
+            <motion.button
+              type="button"
+              onClick={() => {
+                playPop();
+                setShowLootModal(true);
+              }}
+              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+              style={canClaimLoot ? { backgroundColor: activeMode.accent } : undefined}
+              title="Daily Mystery Loot Box (7-Day Ladder)"
+              className={`relative inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold text-[#18181B] cursor-pointer ${
+                canClaimLoot ? '' : 'bg-white'
+              }`}
+            >
+              <span>🎁 Loot</span>
+              {canClaimLoot && (
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              )}
+            </motion.button>
+
             {/* Daily No-Spend Streak & Badges Pill */}
             <div className="relative">
               <motion.button
@@ -1145,21 +1165,6 @@ export default function App() {
               }`}
             >
               <span>🎬 Serial Mode</span>
-            </motion.button>
-
-            {/* Subtle Panic Camouflage Button */}
-            <motion.button
-              type="button"
-              onClick={() => {
-                stopRingtone();
-                setPanicMode(true);
-              }}
-              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              title="Panic Mode (Shift + P)"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full bg-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold text-[#18181B] cursor-pointer"
-            >
-              <span>🕶️ Panic</span>
             </motion.button>
 
             {/* Persistent Total Saved Trophy Pill */}
@@ -1741,7 +1746,7 @@ export default function App() {
                 bg: 'bg-rose-500 text-white',
                 action: () => {
                   stopRingtone();
-                  playPop();
+                  playErrorBuzz();
                   setShowFakeUpdate(true);
                 },
               },
@@ -1751,7 +1756,7 @@ export default function App() {
                 label: '📊 Regret Wrapped',
                 bg: 'bg-white text-[#18181B]',
                 action: () => {
-                  playPop();
+                  playChime();
                   setShowWrappedModal(true);
                 },
               },
@@ -1842,7 +1847,7 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         const pick = tools[Math.floor(Math.random() * tools.length)];
-                        playZap();
+                        playShuffle();
                         pick.action();
                       }}
                       whileHover={{ y: -1 }}
@@ -1999,27 +2004,17 @@ export default function App() {
               accent={activeMode.accent}
             />
 
-            {/* Billionaire Earn-Time Flex Bar */}
-            <BillionaireFlexBar priceInInr={priceInInr} accent={activeMode.accent} />
-
-            {/* Live Impulse Guilt Meter (2x multiplier during 2 AM Danger Zone) */}
+            {/* Live Impulse Guilt Meter (multi-factor score + 2 AM Danger Zone) */}
             <div className="meltdown-target meltdown-guilt">
               <GuiltMeter
-                priceInInr={isDangerZoneActive ? priceInInr * 2 : priceInInr}
+                priceInInr={priceInInr}
+                isDangerZone={isDangerZoneActive}
                 modeId={activeMode.id}
                 itemName={itemName.trim()}
                 guiltOverride={activeEasterEgg?.guiltOverride || null}
                 onOpenCaptcha={() => setShowCaptchaModal(true)}
               />
             </div>
-
-            {/* Live Shaadi.com Bio Impact Strip */}
-            <ShaadiBioStrip
-              priceInInr={priceInInr}
-              itemName={itemName}
-              currency={currency}
-              numericPrice={displayedNumericPrice}
-            />
 
             {/* Animated Conversion Grid */}
             <section className="mt-7 meltdown-target meltdown-grid">
@@ -2158,6 +2153,7 @@ export default function App() {
         priceInInr={priceInInr}
         accent={activeMode.accent}
         celebrateToken={walletCelebrateToken}
+        equippedHat={lootState.equippedHat}
       />
 
       {/* ML-Powered WorthIt AI Guide Chatbot (above Surprise Me & Chaos Mode) */}
@@ -2192,6 +2188,8 @@ export default function App() {
             accent={activeMode.accent}
             currency={currency}
             inrPerUsd={INR_PER_USD}
+            arcadeBoostActive={lootState.arcadeBoostActive}
+            onConsumeArcadeBoost={() => setLootState(consumeArcadeBoost())}
             onSaveMoney={handleSaveMoney}
             onClose={() => setPitTarget(null)}
           />
@@ -2545,9 +2543,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Panic Camouflage Spreadsheet Overlay */}
-      {panicMode && <PanicOverlay onExit={() => setPanicMode(false)} />}
-
       {/* Interactive Welcome Guide Modal */}
       <AnimatePresence>
         {showWelcomeGuide && (
@@ -2589,6 +2584,19 @@ export default function App() {
               setShowLocationModal(false);
             }}
             onClose={() => setShowLocationModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Daily Mystery Loot Box Modal */}
+      <AnimatePresence>
+        {showLootModal && (
+          <DailyLootModal
+            key="daily-loot-modal"
+            lootState={lootState}
+            onLootStateChange={setLootState}
+            accent={activeMode.accent}
+            onClose={() => setShowLootModal(false)}
           />
         )}
       </AnimatePresence>

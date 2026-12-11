@@ -40,8 +40,8 @@ export default async function handler(req, res) {
           ? body.creator.trim().slice(0, 24)
           : 'A Friend';
 
-      if (!Number.isFinite(priceInINR) || priceInINR <= 0) {
-        return res.status(400).json({ error: 'Positive priceInINR is required.' });
+      if (!Number.isFinite(priceInINR) || priceInINR <= 0 || priceInINR > 100000000) {
+        return res.status(400).json({ error: 'Reasonable positive priceInINR is required.' });
       }
 
       let pollId = generatePollId();

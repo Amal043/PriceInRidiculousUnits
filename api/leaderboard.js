@@ -1,12 +1,22 @@
 import { classifyServerError, getDb, parseRequestBody } from './_db.js';
 import { verifyAuthHeader } from './_auth.js';
 
+const VALID_MUTATIONS = new Set(['TINY', 'DECOY_X2', 'TURBO_RADAR', 'IRON_SHIELD', 'SPINNY']);
+
 async function getSortedBoard(scoresCol) {
   // Only compare real registered users (exclude any legacy seed-* records)
   return scoresCol
     .find({ id: { $not: /^seed-/ } }, { projection: { _id: 0 } })
     .sort({ bestTime: 1 })
     .limit(50)
+    .toArray();
+}
+
+async function getDailyBoard(dailyCol, dateKey) {
+  return dailyCol
+    .find({ date: dateKey, id: { $not: /^seed-/ } }, { projection: { _id: 0 } })
+    .sort({ bestTime: 1 })
+    .limit(25)
     .toArray();
 }
 
@@ -18,6 +28,17 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const url = new URL(req.url, 'http://localhost');
       const type = url.searchParams.get('type');
+      const scope = url.searchParams.get('scope');
+
+      if (scope === 'daily') {
+        const rawDate = (url.searchParams.get('date') || '').trim();
+        const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+          ? rawDate
+          : new Date().toISOString().slice(0, 10);
+        const dailyCol = db.collection('daily_scores');
+        const board = await getDailyBoard(dailyCol, dateKey);
+        return res.status(200).json({ board, date: dateKey });
+      }
 
       if (type === 'city' || type === 'college') {
         const groupField = type === 'city' ? '$city' : '$college';
@@ -53,6 +74,41 @@ export default async function handler(req, res) {
         return res.status(200).json({ rankings, type });
       }
 
+      if (
+        typeof mutationDate === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(mutationDate) &&
+        typeof mutationId === 'string' &&
+        VALID_MUTATIONS.has(mutationId)
+      ) {
+        const dailyCol = db.collection('daily_scores');
+        const existingDaily = await dailyCol.findOne({ id: authUser.id, date: mutationDate });
+        if (!existingDaily) {
+          await dailyCol.insertOne({
+            id: authUser.id,
+            username: authUser.username,
+            avatar: authUser.avatar,
+            date: mutationDate,
+            mutationId,
+            bestTime: rounded,
+            badge: cleanBadge,
+            updatedAt: new Date(),
+          });
+        } else if (rounded < existingDaily.bestTime) {
+          await dailyCol.updateOne(
+            { id: authUser.id, date: mutationDate },
+            {
+              $set: {
+                bestTime: rounded,
+                avatar: authUser.avatar,
+                badge: cleanBadge,
+                mutationId,
+                updatedAt: new Date(),
+              },
+            }
+          );
+        }
+      }
+
       const board = await getSortedBoard(scoresCol);
       return res.status(200).json({ board });
     }
@@ -64,7 +120,7 @@ export default async function handler(req, res) {
       }
 
       const body = await parseRequestBody(req);
-      const { timeSeconds, badge } = body;
+      const { timeSeconds, badge, mutationDate, mutationId } = body;
       if (
         typeof timeSeconds !== 'number' ||
         !Number.isFinite(timeSeconds) ||
@@ -102,6 +158,41 @@ export default async function handler(req, res) {
             },
           }
         );
+      }
+
+      if (
+        typeof mutationDate === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(mutationDate) &&
+        typeof mutationId === 'string' &&
+        VALID_MUTATIONS.has(mutationId)
+      ) {
+        const dailyCol = db.collection('daily_scores');
+        const existingDaily = await dailyCol.findOne({ id: authUser.id, date: mutationDate });
+        if (!existingDaily) {
+          await dailyCol.insertOne({
+            id: authUser.id,
+            username: authUser.username,
+            avatar: authUser.avatar,
+            date: mutationDate,
+            mutationId,
+            bestTime: rounded,
+            badge: cleanBadge,
+            updatedAt: new Date(),
+          });
+        } else if (rounded < existingDaily.bestTime) {
+          await dailyCol.updateOne(
+            { id: authUser.id, date: mutationDate },
+            {
+              $set: {
+                bestTime: rounded,
+                avatar: authUser.avatar,
+                badge: cleanBadge,
+                mutationId,
+                updatedAt: new Date(),
+              },
+            }
+          );
+        }
       }
 
       const board = await getSortedBoard(scoresCol);

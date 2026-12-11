@@ -6,39 +6,78 @@ import { playChime, playPop, playVictory } from '../utils/sound';
 const GUIDE_STEPS = [
   {
     id: 0,
-    badge: 'STEP 1 • REALITY CHECK',
+    badge: 'STEP 1 • INPUTS & REALITY',
     emoji: '💸',
-    title: 'Enter Any Impulse Cost (or Paste a Shopping Link)',
+    title: 'Enter Cost, Stack Carts & Spot Hidden Traps',
     description:
-      'Type what you are about to buy—or paste an Amazon, Flipkart, or Myntra link! Switch between 5 hilarious modes (College Student, Gym Bro, Indian Parent, Bengaluru Tech Bro, Mumbai Hustler) to see the true cost in Chais, Momos, Life Hours & Kidneys.',
-    tip: 'Secret: Try typing "iphone", "crypto", "chai", or "gym" as the item name!',
+      'Start by typing any item & price, clicking a Quick-Fill Chip, adding your own Custom Impulse (+ Add My Impulse), or pasting an Amazon/Flipkart/Myntra link!',
+    items: [
+      '🛒 Harmless Cart: Stack multiple small buys to expose the snowball total',
+      '⏳ Life Hours & 🕰️ 1995 Time-Travel: See work hours & 1995 gold/petrol prices',
+      '🫘 Kidney Rate: Live % of 1 Kidney right under your price',
+      '🥚 Secret Keywords: Type iphone, crypto, chai, momos, gym, or gift',
+    ],
+    tip: 'Switch between ₹ INR / $ USD and 5 Modes (College, Gym, Parent, Bengaluru, Mumbai) anytime!',
   },
   {
     id: 1,
-    badge: 'STEP 2 • DARK ARCADE DECK',
-    emoji: '⚡',
-    title: 'Explore 13+ Fun Tools & Chaos Traps',
+    badge: 'STEP 2 • GUILT, GOALS & LOOT',
+    emoji: '🎁',
+    title: 'Multi-Factor Guilt, Dream Goals & Daily Loot',
     description:
-      'Use the glowing RGB Arcade Deck below the input card! Spin Friend Roulette 🎡, generate a Crime Mugshot 📸, test your heart rate on the Lie Detector 🫀, lock desires in the 24h Vault 🤝 (for 2× bonus!), or check your daily survival budget in Payday Sniper 🎯.',
-    tip: 'Every tool shows a quick "How to Use" banner inside so you never get lost.',
+      'Watch the Impulse Guilt Meter score your purchase using Price Base, % of Monthly Income, Item Category & 🌙 2 AM Danger Zone—then build daily savings habits!',
+    items: [
+      '🎯 Dream Goal Bar: Set a real target (e.g. Goa Trip) & fill it as you save',
+      '🗓️ Daily Dilemma: 1-tap daily scenario with bonus savings',
+      '🎁 Daily Mystery Loot (Header): 7-day chest for Wallet Pet Hats, 🛡️ Shields & 2× Boost',
+      '😇 Angel / 😈 Devil & 🤖 Need-It CAPTCHA inside the Guilt Meter',
+    ],
+    tip: 'Your bottom-left Wallet Pet tracks your mouse, reacts to prices, and wears unlocked hats!',
   },
   {
     id: 2,
-    badge: 'STEP 3 • ARCADE & BATTLES',
-    emoji: '🎮',
-    title: 'Play Mini-Games & Save Real Money',
+    badge: 'STEP 3 • ARCADE, BATTLES & CALLS',
+    emoji: '⚔️',
+    title: 'Play Mini-Games, Duel & Share Receipts',
     description:
-      'Click "Play & Save 🎮" on any unit card for a 15-second Fruit-Ninja slash game (avoid 💣 EMI Bombs!), challenge your cart in Battle Mode ⚔️, or answer a Reality Check 📞 call from Mom or Future You.',
-    tip: 'Resisting items builds your 🔥 Daily No-Spend Streak & unlocks Retro Skins (Win95 & Hacker)!',
+      'Every conversion card & hero button gives you a fun way to talk yourself out of bad decisions and stack your 🛡️ Total Saved counter!',
+    items: [
+      '🎮 Play & Save: 15s Fruit-Ninja slash game on every card (dodge 💣 EMI Bombs)',
+      '📋 Copy Roast & + Add Custom Unit on the conversion grid',
+      '⚔️ Battle Mode: Smart Challenger OR Custom Item A vs. B showdown',
+      '📞 Reality Check Call (Mom / Future You) & 🧾 Receipt / Story PNG Export',
+    ],
+    tip: 'Winning Arcade or Battle unlocks the 💾 Windows 95 Retro skin (🎨 Palette in header)!',
   },
   {
     id: 3,
-    badge: 'STEP 4 • BOSS FIGHT & RANKS',
-    emoji: '😈',
-    title: 'Beat the 10-Stage "Surprise Me 🎲" Boss',
+    badge: 'STEP 4 • 15 FUN TOOLS & CHAOS',
+    emoji: '🧰',
+    title: 'Explore All 15 Fun Tools & Chaos Traps',
     description:
-      'Click "Surprise Me 🎲" in the bottom-right to start a 10-stage chase (with proximity radar, decoys, ghost mode & a 3-HP Boss Shield!). Catch it to set a real Speedrun Leaderboard record, or post your resists to the Live India Feed & Hostel Squads.',
-    tip: 'Need help anytime? Ask WorthIt AI 🤖 right above the Surprise Me button!',
+      'Use the 3-tab Fun Tools Workshop (🔥 All, 🎮 Games & Reality, 🧪 Pranks & Social) or hit 🎲 Spin Random for instant chaos!',
+    items: [
+      '🏠 Hostel Squad (4-letter rooms), 🎡 Friend Roulette, 📸 Crime Mugshot, 📅 Broke Date',
+      '🚚 Free Delivery Trap, 🪐 Impulse Kundali, ⚖️ Need-It Seesaw, 🧮 Math Lock',
+      '🫀 Lie Detector (3s hold), 💔 Breakup Letter, 🤝 24h Vault (2× bonus!), 🎯 Payday Sniper',
+      '🆚 Live Group Poll (?poll= link), 💻 Buy Anyway (Fake Update) & 📊 Regret Wrapped',
+    ],
+    tip: 'Toggle 🎬 Serial Mode in the header for Indian daily-soap zoom & lightning on costly items!',
+  },
+  {
+    id: 4,
+    badge: 'STEP 5 • BOSS FIGHT & INDIA FEED',
+    emoji: '😈',
+    title: 'Beat the 10-Stage Boss & Unlock Live India Feed',
+    description:
+      'Ready for the ultimate challenge? Catch the runaway Surprise Me button, climb the real Leaderboard, and compete with your City & College!',
+    items: [
+      '🎲 Surprise Me Boss: 10 stages + ⚡ Daily Mutation (Tiny, 6 Decoys, Turbo, Iron Shield, Spinny)',
+      '🏆 Leaderboard: Register/Login to compete in 🏆 All-Time & ⚡ Today’s Mutation (👑 Daily Champ)',
+      '🇮🇳 Live India Feed & Broke-O-Meter: Unlock with your City, State & College',
+      '🔥 No-Spend Streak, 🚨 Footer Gravity Meltdown & 🤖 WorthIt AI Chatbot',
+    ],
+    tip: 'Catching the 10-Stage Boss unlocks the 👾 Hacker Terminal skin & secret 💎 Billionaire Mode!',
   },
 ];
 
@@ -88,12 +127,12 @@ export function WelcomeGuideModal({ accent, onTryDemo, onClose }) {
         exit={{ scale: 0.92, y: 20, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 360, damping: 25 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-[#FAFAFA] border-2 border-[#18181B] rounded-3xl shadow-brutal-lg overflow-hidden my-auto"
+        className="w-full max-w-xl bg-[#FAFAFA] border-2 border-[#18181B] rounded-3xl shadow-brutal-lg overflow-hidden my-auto max-h-[94vh] flex flex-col"
       >
         {/* Header */}
         <div
           style={{ backgroundColor: accent }}
-          className="px-5 py-4 border-b-2 border-[#18181B] flex items-center justify-between gap-2"
+          className="px-5 py-3.5 border-b-2 border-[#18181B] flex items-center justify-between gap-2 shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center">
@@ -101,10 +140,10 @@ export function WelcomeGuideModal({ accent, onTryDemo, onClose }) {
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-[#18181B] leading-none">
-                Welcome to WorthIt? — How to Play
+                Welcome to WorthIt? — Full Guide
               </h2>
               <p className="text-[11px] font-extrabold text-[#18181B]/75 mt-1">
-                4 quick rules to ruin your impulse cart &amp; have fun
+                Every single feature &amp; mini-game explained in 5 quick steps
               </p>
             </div>
           </div>
@@ -120,7 +159,7 @@ export function WelcomeGuideModal({ accent, onTryDemo, onClose }) {
         </div>
 
         {/* Step Selector Pills */}
-        <div className="px-4 sm:px-5 pt-4 grid grid-cols-4 gap-2">
+        <div className="px-4 sm:px-5 pt-3.5 grid grid-cols-5 gap-1.5 shrink-0">
           {GUIDE_STEPS.map((s, idx) => {
             const active = idx === stepIdx;
             return (
@@ -129,7 +168,7 @@ export function WelcomeGuideModal({ accent, onTryDemo, onClose }) {
                 type="button"
                 onClick={() => handleSelectStep(idx)}
                 style={active ? { backgroundColor: accent } : undefined}
-                className={`py-2 px-2 rounded-xl border-2 border-[#18181B] text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                className={`py-1.5 px-1.5 rounded-xl border-2 border-[#18181B] text-[11px] font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
                   active ? 'shadow-brutal-sm -translate-y-0.5' : 'bg-white hover:bg-zinc-100'
                 }`}
               >
@@ -142,7 +181,7 @@ export function WelcomeGuideModal({ accent, onTryDemo, onClose }) {
         </div>
 
         {/* Active Step Content */}
-        <div className="p-4 sm:p-5 space-y-4">
+        <div className="p-4 sm:p-5 overflow-y-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={current.id}
@@ -150,59 +189,76 @@ export function WelcomeGuideModal({ accent, onTryDemo, onClose }) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -14 }}
               transition={{ duration: 0.18 }}
-              className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal p-4 sm:p-5 space-y-3"
+              className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-4 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
-                <span
-                  style={{ backgroundColor: accent }}
-                  className="px-2.5 py-0.5 rounded-full border-2 border-[#18181B] text-[10px] font-black uppercase tracking-wider"
-                >
+                <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 border border-[#18181B] text-[10px] font-black tracking-wider">
                   {current.badge}
                 </span>
-                <span className="text-3xl">{current.emoji}</span>
+                <span className="text-2xl">{current.emoji}</span>
               </div>
 
-              <h3 className="text-lg sm:text-xl font-black text-[#18181B] leading-snug">
+              <h3 className="text-base sm:text-lg font-black text-[#18181B] leading-snug">
                 {current.title}
               </h3>
 
-              <p className="text-xs sm:text-sm font-bold text-zinc-700 leading-relaxed">
+              <p className="text-xs font-bold text-zinc-700 leading-relaxed">
                 {current.description}
               </p>
 
-              <div className="rounded-xl bg-[#FAFAFA] border-2 border-dashed border-[#18181B] px-3 py-2 text-xs font-extrabold text-[#18181B]">
-                💡 {current.tip}
+              <ul className="space-y-1.5">
+                {current.items.map((item) => (
+                  <li
+                    key={item}
+                    className="rounded-xl bg-[#FAFAFA] border border-[#18181B] px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-[#18181B]"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="rounded-xl bg-amber-50 border-2 border-[#18181B] px-3 py-2 text-[11px] font-extrabold text-[#18181B]">
+                💡 <strong>Pro Tip:</strong> {current.tip}
               </div>
             </motion.div>
           </AnimatePresence>
 
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <motion.button
+          {/* Footer CTAs */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+            <button
               type="button"
               onClick={() => {
                 playVictory();
                 onTryDemo();
               }}
-              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-              whileTap={{ scale: 0.96 }}
-              style={{ backgroundColor: accent }}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm font-black text-xs sm:text-sm text-[#18181B] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-300 hover:bg-emerald-400 border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 stroke-[2.5]" />
+              <Sparkles className="w-3.5 h-3.5 stroke-[2.5]" />
               <span>Try ₹4,500 Sneakers Demo! 👟</span>
-            </motion.button>
+            </button>
 
-            <motion.button
-              type="button"
-              onClick={handleNext}
-              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-              whileTap={{ scale: 0.96 }}
-              className="px-4 py-2.5 rounded-xl bg-[#18181B] text-white border-2 border-[#18181B] shadow-brutal-sm font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>{stepIdx < GUIDE_STEPS.length - 1 ? 'Next Rule' : 'Let Me Play'}</span>
-              <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-            </motion.button>
+            <div className="flex items-center gap-2 ml-auto">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-zinc-100 border-2 border-[#18181B] text-xs font-extrabold text-[#18181B] cursor-pointer"
+              >
+                Skip
+              </button>
+              <motion.button
+                type="button"
+                onClick={handleNext}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                style={{ backgroundColor: accent }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
+              >
+                <span>
+                  {stepIdx < GUIDE_STEPS.length - 1 ? 'Next Rule' : 'Start Playing!'}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
+              </motion.button>
+            </div>
           </div>
         </div>
       </motion.div>
