@@ -39,6 +39,7 @@ import { MathLockModal } from './components/MathLockModal';
 import { NeedItCaptchaModal } from './components/NeedItCaptchaModal';
 import { PanicOverlay } from './components/PanicOverlay';
 import { PhysicsPitModal } from './components/PhysicsPitModal';
+import { RegretWrappedModal } from './components/RegretWrappedModal';
 import { RunawaySurpriseButton } from './components/RunawaySurpriseButton';
 import { SerialModeEffect } from './components/SerialModeEffect';
 import { ShaadiBioStrip } from './components/ShaadiBioStrip';
@@ -50,6 +51,8 @@ import { WalletMascot } from './components/WalletMascot';
 import { WorthItChatbot } from './components/WorthItChatbot';
 import { INR_PER_USD, MODES, QUICK_CHIPS, SECRET_MODE, SURPRISE_PRESETS } from './data/units';
 import { getCurrentUser } from './utils/leaderboard';
+import { ACHIEVEMENT_BADGES, getStreakState, recordResistAction } from './utils/streak';
+import { extractProductFromUrl } from './utils/urlParser';
 import {
   playAlarm,
   playPop,
@@ -84,24 +87,57 @@ const CELEBRATION_EMOJIS = ['🎉', '💸', '🔥', '👟', '💎', '🏆', '⚡
 
 function getInitialStateFromUrl() {
   if (typeof window === 'undefined') {
-    return { currency: 'INR', price: '', item: '', mode: 'college', chipId: null };
+    return {
+      currency: 'INR',
+      price: '',
+      item: '',
+      mode: 'college',
+      chipId: null,
+      challengeBanner: null,
+    };
   }
   const params = new URLSearchParams(window.location.search);
+  const isSharedOrChallenge =
+    params.get('share') === '1' || params.get('challenge') === '1';
+
   const rawCurrency = params.get('currency');
   const rawMode = params.get('mode');
-  const rawPrice = params.get('price');
-  const rawItem = params.get('item');
-
   const validCurrency = rawCurrency === 'USD' || rawCurrency === 'INR' ? rawCurrency : 'INR';
   const validMode =
     MODES.some((m) => m.id === rawMode) || rawMode === SECRET_MODE.id ? rawMode : 'college';
 
+  if (!isSharedOrChallenge) {
+    return {
+      currency: 'INR',
+      price: '',
+      item: '',
+      mode: 'college',
+      chipId: null,
+      challengeBanner: null,
+    };
+  }
+
+  const parsedPrice = parseFloat(params.get('price') || '');
+  const safePrice =
+    Number.isFinite(parsedPrice) && parsedPrice > 0 && parsedPrice <= 100000000
+      ? String(Math.round(parsedPrice))
+      : '';
+  const safeItem = (params.get('item') || '').trim().slice(0, 60);
+  const fromUser = (params.get('from') || 'A Friend').trim().slice(0, 24);
+  const sym = validCurrency === 'USD' ? '$' : '₹';
+
   return {
     currency: validCurrency,
-    price: rawPrice !== null && rawPrice !== '0' ? rawPrice : '',
-    item: rawItem !== null ? rawItem : '',
+    price: safePrice,
+    item: safeItem,
     mode: validMode,
     chipId: null,
+    challengeBanner:
+      params.get('challenge') === '1' && safePrice
+        ? `⚔️ ${fromUser} resisted ${sym}${Number(safePrice).toLocaleString('en-IN')} ${
+            safeItem || 'impulse buy'
+          } — can you beat their self-control & Surprise Me time?`
+        : null,
   };
 }
 
@@ -197,6 +233,13 @@ export default function App() {
   // Phase 14: India Impulse Feed refresh & Hostel Squad Modal
   const [feedRefreshToken, setFeedRefreshToken] = useState(0);
   const [showSquadModal, setShowSquadModal] = useState(false);
+
+  // Enhancements: Daily Streak & Badges, Challenge Banner, Link Extractor, Regret Wrapped
+  const [streakState, setStreakState] = useState(() => getStreakState());
+  const [showStreakPopover, setShowStreakPopover] = useState(false);
+  const [challengeBanner, setChallengeBanner] = useState(initial.challengeBanner);
+  const [extractedLinkToast, setExtractedLinkToast] = useState(false);
+  const [showWrappedModal, setShowWrappedModal] = useState(false);
 
   const [customUnits, setCustomUnits] = useState(() => {
     try {
@@ -313,24 +356,13 @@ export default function App() {
     };
   }, []);
 
-  // Keep URL query parameters cleanly synced
+  // Clean up ?share=1 / ?challenge=1 from URL after reading so a normal refresh resets cleanly
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    if (priceInput) {
-      url.searchParams.set('price', priceInput);
-    } else {
-      url.searchParams.delete('price');
+    if (window.location.search) {
+      window.history.replaceState({}, '', window.location.pathname);
     }
-    url.searchParams.set('mode', activeModeId);
-    url.searchParams.set('currency', currency);
-    if (itemName.trim()) {
-      url.searchParams.set('item', itemName.trim());
-    } else {
-      url.searchParams.delete('item');
-    }
-    window.history.replaceState({}, '', url.toString());
-  }, [priceInput, activeModeId, currency, itemName]);
+  }, []);
 
   const availableModes = useMemo(
     () => (secretUnlocked ? [...MODES, SECRET_MODE] : MODES),
@@ -621,6 +653,7 @@ export default function App() {
     setConfettiBurst(true);
     setTimeout(() => setConfettiBurst(false), 1200);
     if (bossMeta) {
+      setStreakState(recordResistAction({ totalSavedInr, bossDefeated: true }));
       triggerCreativeSurprise(pick, bossMeta.elapsedSec, bossMeta.penaltySec);
     }
   };
@@ -646,7 +679,9 @@ export default function App() {
 
   const handleSaveMoney = (amountInr) => {
     if (typeof amountInr === 'number' && amountInr > 0) {
-      setTotalSavedInr((prev) => prev + amountInr);
+      const nextTotal = totalSavedInr + amountInr;
+      setTotalSavedInr(nextTotal);
+      setStreakState(recordResistAction({ totalSavedInr: nextTotal }));
       setWalletCelebrateToken((t) => t + 1);
       unlockSkin('win95');
     }
@@ -875,6 +910,71 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {/* Daily No-Spend Streak & Badges Pill */}
+            <div className="relative">
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setShowStreakPopover((s) => !s);
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+                title="No-Spend Streak & Achievement Badges"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full bg-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold text-[#18181B] cursor-pointer"
+              >
+                <span>🔥 {streakState.streakDays}d</span>
+                {streakState.badges.length > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-amber-200 border border-[#18181B] text-[10px]">
+                    {streakState.badges.length}/{ACHIEVEMENT_BADGES.length}
+                  </span>
+                )}
+              </motion.button>
+
+              <AnimatePresence>
+                {showStreakPopover && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setShowStreakPopover(false)}
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                      className="fixed left-3 right-3 top-20 sm:top-auto sm:left-auto sm:absolute sm:right-0 sm:mt-2 sm:w-72 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-lg p-3.5 z-50 space-y-2"
+                    >
+                      <div className="flex items-center justify-between border-b-2 border-zinc-200 pb-2">
+                        <span className="text-xs font-black uppercase">
+                          🔥 {streakState.streakDays}-Day Streak ({streakState.totalResists} resists)
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {ACHIEVEMENT_BADGES.map((b) => {
+                          const unlocked = streakState.badges.includes(b.id);
+                          return (
+                            <div
+                              key={b.id}
+                              style={unlocked ? { backgroundColor: activeMode.accent } : undefined}
+                              className={`px-2.5 py-1.5 rounded-xl border-2 border-[#18181B] flex items-center gap-2 text-xs ${
+                                unlocked ? 'font-extrabold' : 'bg-zinc-100 opacity-60 font-bold'
+                              }`}
+                            >
+                              <span className="text-base">{b.emoji}</span>
+                              <div className="min-w-0">
+                                <div className="truncate">{b.title}</div>
+                                <div className="text-[10px] text-zinc-700 truncate">{b.desc}</div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
+
             {/* Indian Daily Soap Serial Mode Toggle */}
             <motion.button
               type="button"
@@ -1031,6 +1131,28 @@ export default function App() {
           </div>
         </header>
 
+        {/* Split & Roast Challenge Banner */}
+        <AnimatePresence>
+          {challengeBanner && (
+            <motion.section
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              style={{ backgroundColor: activeMode.accent }}
+              className="mt-5 rounded-2xl border-2 border-[#18181B] shadow-brutal px-4 py-3 flex items-center justify-between gap-3"
+            >
+              <p className="text-xs sm:text-sm font-black text-[#18181B]">{challengeBanner}</p>
+              <button
+                type="button"
+                onClick={() => setChallengeBanner(null)}
+                className="w-7 h-7 rounded-lg bg-white border-2 border-[#18181B] flex items-center justify-center shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.section>
+          )}
+        </AnimatePresence>
+
         {/* Boss Victory Banner */}
         <AnimatePresence>
           {victoryCard && (
@@ -1107,20 +1229,37 @@ export default function App() {
             className="rounded-3xl border-2 border-[#18181B] shadow-brutal-lg p-4 sm:p-8"
           >
             <div className="max-w-3xl mx-auto text-center">
-              {/* Optional Item Name Input */}
-              <div className="inline-flex items-center gap-2 bg-white border-2 border-[#18181B] rounded-full px-4 py-1.5 shadow-brutal-sm mb-4 w-full max-w-sm">
+              {/* Optional Item Name Input + Shopping Link Paster */}
+              <div className="inline-flex items-center gap-2 bg-white border-2 border-[#18181B] rounded-full px-4 py-1.5 shadow-brutal-sm mb-2 w-full max-w-md">
                 <ShoppingBag className="w-4 h-4 text-zinc-600 shrink-0" />
                 <input
                   type="text"
                   value={itemName}
                   onChange={(e) => {
-                    setItemName(e.target.value);
+                    const val = e.target.value;
+                    const extracted = extractProductFromUrl(val);
+                    if (extracted) {
+                      playPop();
+                      setItemName(extracted);
+                      setExtractedLinkToast(true);
+                      setTimeout(() => setExtractedLinkToast(false), 2600);
+                    } else {
+                      setItemName(val);
+                    }
                     setActiveChipId(null);
                   }}
-                  placeholder="What are you about to buy? (e.g. Sneakers)"
+                  placeholder="Item or paste Amazon / Flipkart / Myntra link..."
                   className="w-full bg-transparent text-xs sm:text-sm font-bold text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
                 />
               </div>
+
+              {extractedLinkToast && (
+                <div className="mb-2">
+                  <span className="inline-block px-3 py-0.5 rounded-full bg-[#18181B] text-white text-[11px] font-extrabold">
+                    🔗 Product name extracted from shopping link!
+                  </span>
+                </div>
+              )}
 
               {/* Chunky Center-Aligned Price Input */}
               <div
@@ -1409,6 +1548,19 @@ export default function App() {
                 >
                   💻 Buy Anyway (Update)
                 </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setShowWrappedModal(true);
+                  }}
+                  whileHover={{ y: -2, scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="px-3.5 py-2 rounded-xl bg-cyan-300 text-[#18181B] border-2 border-white/20 text-xs font-black cursor-pointer shadow-md"
+                >
+                  📊 Regret Wrapped
+                </motion.button>
               </div>
             </div>
           </div>
@@ -1632,7 +1784,12 @@ export default function App() {
           inrPerUsd={INR_PER_USD}
           accent={activeMode.accent}
           currentUser={currentUser}
-          onFeedChanged={() => setFeedRefreshToken((t) => t + 1)}
+          onFeedChanged={(wasResist) => {
+            setFeedRefreshToken((t) => t + 1);
+            if (wasResist) {
+              setStreakState(recordResistAction({ totalSavedInr }));
+            }
+          }}
         />
 
         <BrokeOMeterLeaderboard
@@ -1771,6 +1928,7 @@ export default function App() {
             currency={currency}
             mode={activeMode}
             units={combinedUnits}
+            currentUser={currentUser}
             onClose={() => setShowReceiptModal(false)}
           />
         )}
@@ -1933,6 +2091,18 @@ export default function App() {
             currentUser={currentUser}
             onSaveMoney={handleSaveMoney}
             onClose={() => setShowSquadModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showWrappedModal && (
+          <RegretWrappedModal
+            key="regret-wrapped-modal"
+            currency={currency}
+            inrPerUsd={INR_PER_USD}
+            accent={activeMode.accent}
+            onClose={() => setShowWrappedModal(false)}
           />
         )}
       </AnimatePresence>

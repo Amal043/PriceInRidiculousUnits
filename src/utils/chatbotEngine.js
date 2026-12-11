@@ -30,13 +30,13 @@ const INTENTS = [
     ],
     reply: () =>
       `🎮 **How to Play & Explore WorthIt?**\n\n` +
-      `1. **Enter Your Impulse:** Type what you're about to buy and its price (or tap a Quick-Fill chip / \`+ Add My Impulse\`).\n` +
-      `2. **Switch Modes:** Compare the cost in **🎓 College Student**, **💪 Gym Bro**, **🩴 Indian Parent**, or unlock the secret **💎 Billionaire Mode**!\n` +
+      `1. **Enter Your Impulse:** Type what you're about to buy (or paste an **Amazon / Flipkart / Myntra link**!) and its price.\n` +
+      `2. **Switch Modes:** Compare in **🎓 College Student**, **💪 Gym Bro**, **🩴 Indian Parent**, **💻 Bengaluru Tech Bro**, **🚆 Mumbai Hustler**, or unlock **💎 Billionaire Mode**!\n` +
       `3. **Check Your Damage:** Watch the **Impulse Guilt Meter**, **💍 Shaadi.com Bio**, **🫘 Kidney Exchange Rate**, **⏳ Life Hours**, **💎 Ambani Earn Time**, and **🕰️ 1995 Inflation**.\n` +
       `4. **Play Mini-Games & Fun Tools:**\n` +
       `   • Click **Play & Save 🎮** on any card for the 15s Fruit-Ninja arcade game.\n` +
-      `   • Try **Battle ⚔️**, **Reality Check 📞**, or the glowing **⚡ FUN TOOLS & CHAOS TRAPS** bar (🏠 Hostel Squad, 🎡 Friend Roulette, 📸 Crime Mugshot, 📅 Broke Date, 🚚 Free Delivery Trap, 🪐 Kundali, ⚖️ Seesaw, 🧮 Math Lock, 💻 Buy Anyway).\n` +
-      `5. **Compete Across India:** Post resists to the **🇮🇳 Live India Impulse Feed**, push your city/college up the **Broke-O-Meter**, and beat the **10-Stage Runaway "Surprise Me 🎲"** boss!`,
+      `   • Try **Battle ⚔️**, **Reality Check 📞**, or the glowing **⚡ FUN TOOLS & CHAOS TRAPS** bar (🏠 Hostel Squad, 🎡 Friend Roulette, 📸 Crime Mugshot, 📅 Broke Date, 🚚 Free Delivery Trap, 🪐 Kundali, ⚖️ Seesaw, 🧮 Math Lock, 💻 Buy Anyway, 📊 Regret Wrapped).\n` +
+      `5. **Build Your Streak:** Earn **🔥 Daily No-Spend Streak** badges, challenge friends with **⚔️ Challenge Links**, and beat the **10-Stage Runaway "Surprise Me 🎲"** boss!`,
   },
   {
     id: 'surprise_boss',

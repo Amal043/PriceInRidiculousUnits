@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { toPng } from 'html-to-image';
-import { Check, Copy, Download, MessageCircle, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, MessageCircle, Share2, Swords, X } from 'lucide-react';
 import { computeGuilt } from './GuiltMeter';
 import { playPop, playPrint } from '../utils/sound';
 
@@ -14,11 +14,13 @@ export function ShareReceiptModal({
   currency,
   mode,
   units,
+  currentUser,
   onClose,
 }) {
   const [tab, setTab] = useState('receipt'); // 'receipt' | 'story'
   const [isDownloading, setIsDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedChallenge, setCopiedChallenge] = useState(false);
 
   const receiptRef = useRef(null);
   const storyRef = useRef(null);
@@ -28,7 +30,18 @@ export function ShareReceiptModal({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const handleCopyChallenge = async () => {
+    playPop();
+    try {
+      await navigator.clipboard.writeText(challengeUrl);
+      setCopiedChallenge(true);
+      setTimeout(() => setCopiedChallenge(false), 2000);
+    } catch {
+      // Ignore
+    }
+  };
+
+  return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
   const { score, tier } = useMemo(() => computeGuilt(priceInInr), [priceInInr]);
@@ -48,17 +61,30 @@ export function ShareReceiptModal({
 
   const shareUrl = useMemo(() => {
     if (typeof window === 'undefined') return '';
-    const url = new URL(window.location.href);
-    url.searchParams.set('price', String(numericPrice || 0));
+    const url = new URL(window.location.origin + window.location.pathname);
+    url.searchParams.set('share', '1');
+    url.searchParams.set('price', String(Math.round(numericPrice) || 0));
     url.searchParams.set('mode', mode.id);
     url.searchParams.set('currency', currency);
     if (itemName.trim()) {
-      url.searchParams.set('item', itemName.trim());
-    } else {
-      url.searchParams.delete('item');
+      url.searchParams.set('item', itemName.trim().slice(0, 48));
     }
     return url.toString();
   }, [numericPrice, mode.id, currency, itemName]);
+
+  const challengeUrl = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    const url = new URL(window.location.origin + window.location.pathname);
+    url.searchParams.set('challenge', '1');
+    url.searchParams.set('price', String(Math.round(numericPrice) || 0));
+    url.searchParams.set('mode', mode.id);
+    url.searchParams.set('currency', currency);
+    url.searchParams.set('from', (currentUser?.username || 'A Friend').slice(0, 24));
+    if (itemName.trim()) {
+      url.searchParams.set('item', itemName.trim().slice(0, 48));
+    }
+    return url.toString();
+  }, [numericPrice, mode.id, currency, itemName, currentUser]);
 
   const receiptMeta = useMemo(() => {
     const now = new Date();
@@ -131,6 +157,17 @@ export function ShareReceiptModal({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Ignore clipboard failures in restricted contexts
+    }
+  };
+
+  const handleCopyChallenge = async () => {
+    playPop();
+    try {
+      await navigator.clipboard.writeText(challengeUrl);
+      setCopiedChallenge(true);
+      setTimeout(() => setCopiedChallenge(false), 2000);
+    } catch {
+      // Ignore
     }
   };
 
@@ -403,7 +440,7 @@ export function ShareReceiptModal({
               onClick={handleCopyLink}
               whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
               whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              className="sm:col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#18181B] text-white border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-xs sm:text-sm cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#18181B] text-white border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-xs sm:text-sm cursor-pointer"
             >
               {copied ? (
                 <>
@@ -416,6 +453,17 @@ export function ShareReceiptModal({
                   <span>Copy Roast Link</span>
                 </>
               )}
+            </motion.button>
+
+            <motion.button
+              type="button"
+              onClick={handleCopyChallenge}
+              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-300 text-[#18181B] border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-xs sm:text-sm cursor-pointer"
+            >
+              <Swords className="w-4 h-4 stroke-[2.5]" />
+              <span>{copiedChallenge ? 'Challenge Copied! ⚔️' : 'Challenge a Friend ⚔️'}</span>
             </motion.button>
           </div>
         </div>

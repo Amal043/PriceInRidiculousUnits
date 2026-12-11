@@ -309,4 +309,122 @@ export const MODES = [
       },
     ],
   },
+  {
+    id: 'bengaluru',
+    label: 'Bengaluru Tech Bro',
+    emoji: '💻',
+    accent: '#22D3EE',
+    accentText: '#18181B',
+    badgeBg: '#CFFAFE',
+    subtitle: 'Measured in Third Wave & ORR traffic',
+    units: [
+      {
+        id: 'coldbrew',
+        title: 'Craft Cold Brews',
+        emoji: '🧊',
+        priceInr: 320,
+        roast: (count) =>
+          `${count} overpriced iced coffees while pretending to build an AI wrapper.`,
+      },
+      {
+        id: 'kora_auto',
+        title: 'Koramangala Auto Rides',
+        emoji: '🛺',
+        priceInr: 180,
+        roast: () =>
+          `"Won't go by meter, sir. 1.5x minimum because it drizzled 4km away."`,
+      },
+      {
+        id: 'uber_surge',
+        title: 'ORR Peak-Hour Uber Surges',
+        emoji: '🚕',
+        priceInr: 450,
+        roast: () =>
+          `Stuck at Silk Board junction for 90 minutes listening to a founder podcast.`,
+      },
+      {
+        id: 'sourdough',
+        title: 'Artisanal Sourdough Toasts',
+        emoji: '🥑',
+        priceInr: 380,
+        roast: () =>
+          `Just bread and mashed avocado, bro. Why does it cost more than lunch?`,
+      },
+      {
+        id: 'indiranagar_beer',
+        title: 'Indiranagar Craft Pints',
+        emoji: '🍺',
+        priceInr: 550,
+        roast: () =>
+          `Friday night networking where everyone pitches their SaaS idea.`,
+      },
+      {
+        id: 'cowork',
+        title: 'Co-Working Day Passes',
+        emoji: '🪑',
+        priceInr: 600,
+        roast: () =>
+          `Paying rent to sit on an ergonomic chair and reply to Slack messages.`,
+      },
+    ],
+  },
+  {
+    id: 'mumbai',
+    label: 'Mumbai Hustler',
+    emoji: '🚆',
+    accent: '#FB923C',
+    accentText: '#18181B',
+    badgeBg: '#FFEDD5',
+    subtitle: 'Measured in Vada Pavs & Virar Fast locals',
+    units: [
+      {
+        id: 'vadapav',
+        title: 'Hot Vada Pavs',
+        emoji: '🍔',
+        priceInr: 20,
+        roast: (count) =>
+          `${count} spicy vada pavs with dry garlic chutney. Peak Mumbai fuel.`,
+      },
+      {
+        id: 'local_pass',
+        title: 'First-Class Local Passes',
+        emoji: '🚆',
+        priceInr: 350,
+        roast: () =>
+          `Slightly less elbowing at Dadar station during 9 AM rush hour.`,
+      },
+      {
+        id: 'sealink',
+        title: 'Bandra-Worli Sea-Link Tolls',
+        emoji: '🌉',
+        priceInr: 100,
+        roast: () =>
+          `Paying ₹100 just to feel like a Bollywood protagonist for 4 minutes.`,
+      },
+      {
+        id: 'marine_chai',
+        title: 'Marine Drive Cutting Chais',
+        emoji: '☕',
+        priceInr: 25,
+        roast: () =>
+          `Sea breeze, midnight therapy, and zero regrets.`,
+      },
+      {
+        id: 'sobo_brunch',
+        title: 'SoBo Cafe Pancakes',
+        emoji: '🥞',
+        priceInr: 480,
+        roast: () =>
+          `Aesthetic plate, tiny portion, and a ₹500 service charge.`,
+      },
+      {
+        id: 'meter_auto',
+        title: 'Honest Meter-Down Autos',
+        emoji: '🚕',
+        priceInr: 90,
+        roast: () =>
+          `Unlike other cities, Mumbai rickshaws actually go by the meter!`,
+      },
+    ],
+  },
 ];

@@ -84,7 +84,7 @@ export function IndiaImpulseFeed({
     setIsDemo(demo);
     if (entry) {
       setFeed((prev) => [entry, ...prev].slice(0, 20));
-      onFeedChanged?.();
+      onFeedChanged?.(actionType === 'resisted');
     }
     setIsPosting(false);
   };
