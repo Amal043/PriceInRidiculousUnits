@@ -1,4 +1,4 @@
-import { getDb } from './_db.js';
+import { classifyServerError, getDb, parseRequestBody } from './_db.js';
 import { verifyAuthHeader } from './_auth.js';
 
 const SEEDED_PLAYERS = [
@@ -40,7 +40,8 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: 'Unauthorized. Please log in.' });
       }
 
-      const { timeSeconds, badge } = req.body || {};
+      const body = await parseRequestBody(req);
+      const { timeSeconds, badge } = body;
       if (
         typeof timeSeconds !== 'number' ||
         !Number.isFinite(timeSeconds) ||
@@ -87,6 +88,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {
     console.error('Leaderboard error:', err);
-    return res.status(500).json({ error: 'Database error.' });
+    return res.status(500).json({ error: classifyServerError(err) });
   }
 }

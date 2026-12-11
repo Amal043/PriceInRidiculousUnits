@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { getDb } from '../_db.js';
+import { classifyServerError, getDb, parseRequestBody } from '../_db.js';
 import { signToken } from '../_auth.js';
 
 export default async function handler(req, res) {
@@ -8,7 +8,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { username, password, avatar } = req.body || {};
+    const body = await parseRequestBody(req);
+    const { username, password, avatar } = body;
     const cleanName = typeof username === 'string' ? username.trim() : '';
 
     if (cleanName.length < 2 || cleanName.length > 24) {
@@ -20,7 +21,6 @@ export default async function handler(req, res) {
 
     const db = await getDb();
     const users = db.collection('users');
-    await users.createIndex({ usernameLower: 1 }, { unique: true });
     const usernameLower = cleanName.toLowerCase();
 
     const existing = await users.findOne({ usernameLower });
@@ -50,7 +50,10 @@ export default async function handler(req, res) {
 
     return res.status(201).json({ user: sessionUser, token });
   } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(409).json({ error: 'Username already taken! Try logging in.' });
+    }
     console.error('Register error:', err);
-    return res.status(500).json({ error: 'Server error during registration.' });
+    return res.status(500).json({ error: classifyServerError(err) });
   }
 }

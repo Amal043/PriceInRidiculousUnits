@@ -91,8 +91,8 @@ export async function registerUser({ username, password, avatar }) {
     });
 
     if (res.status !== 404) {
-      const data = await res.json();
-      if (!res.ok) return { error: data.error || 'Registration failed.' };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: data.error || `Registration failed (HTTP ${res.status}).` };
       writeJson(SESSION_KEY, data.user);
       if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
       return { user: data.user };
@@ -131,8 +131,8 @@ export async function loginUser({ username, password }) {
     });
 
     if (res.status !== 404) {
-      const data = await res.json();
-      if (!res.ok) return { error: data.error || 'Invalid username or password.' };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: data.error || `Login failed (HTTP ${res.status}).` };
       writeJson(SESSION_KEY, data.user);
       if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
       return { user: data.user };
