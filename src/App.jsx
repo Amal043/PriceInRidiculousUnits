@@ -129,7 +129,12 @@ import {
 } from './utils/arenaApi';
 import { getSavedUserLocation, hasSavedUserLocation } from './utils/communityApi';
 import { getIstSnapshot } from './utils/istTime';
-import { getCurrentUser } from './utils/leaderboard';
+import {
+  getCurrentUser,
+  getLocalArcadeStats,
+  recordLocalArcadeRun,
+  submitArcadeScore,
+} from './utils/leaderboard';
 import {
   canClaimDailyStreak,
   getStreakState,
@@ -285,6 +290,15 @@ export default function App() {
   // Leaderboard & Auth state
   const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
   const [pendingScore, setPendingScore] = useState(null);
+  const [arcadeStats, setArcadeStats] = useState(() => getLocalArcadeStats());
+  const [leaderboardInitialTab, setLeaderboardInitialTab] = useState(null);
+  const [leaderboardInitialBoardMode, setLeaderboardInitialBoardMode] = useState('speedrun');
+
+  const openProfileModal = (tab = null, boardMode = 'speedrun') => {
+    setLeaderboardInitialTab(tab);
+    setLeaderboardInitialBoardMode(boardMode);
+    setShowLeaderboardModal(true);
+  };
 
   // Slot-machine & Creative Surprise states
   const [isSpinning, setIsSpinning] = useState(false);
@@ -893,6 +907,26 @@ export default function App() {
   const handleOpenPit = (unit, count) => {
     playPop();
     setPitTarget({ unit, count });
+  };
+
+  const handleArcadeRoundComplete = ({ savedInr, cancelledCount, bestCombo, unit }) => {
+    const nextStats = recordLocalArcadeRun({
+      savedInr,
+      cancelledCount,
+      bestCombo,
+      unitName: unit?.title || 'Impulse Unit',
+      unitEmoji: unit?.emoji || '🎮',
+    });
+    setArcadeStats(nextStats);
+    if (currentUser) {
+      submitArcadeScore({
+        savedInr,
+        cancelledCount,
+        bestCombo,
+        unitName: unit?.title || 'Impulse Unit',
+        unitEmoji: unit?.emoji || '🎮',
+      }).catch(() => {});
+    }
   };
 
   const handleSaveMoney = (amountInr) => {
@@ -2076,6 +2110,110 @@ export default function App() {
           </>
         )}
 
+        {/* Separate Gaming Section: Fruit-Crush Arcade Hub */}
+        <section className="rounded-3xl bg-white border-2 border-[#18181B] shadow-brutal p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <div
+                style={{ backgroundColor: activeMode.accent }}
+                className="w-10 h-10 rounded-2xl border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center text-xl shrink-0"
+              >
+                🎮
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-black text-[#18181B] leading-tight">
+                  Fruit-Crush Gaming Hub
+                </h2>
+                <p className="text-xs font-bold text-zinc-600">
+                  Play &amp; Save scores are tracked separately here &amp; on the Arcade Leaderboard.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <motion.button
+                type="button"
+                onClick={() => {
+                  const firstUnit = activeMode?.units?.[0];
+                  if (firstUnit) {
+                    handleOpenPit(firstUnit, Math.max(1, Math.round(priceInInr / firstUnit.priceInInr)));
+                  }
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+                style={{ backgroundColor: activeMode.accent }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
+              >
+                <span>▶ Play Fruit-Crush</span>
+              </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  openProfileModal('leaderboard', 'arcade');
+                }}
+                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FEF08A] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
+              >
+                <Trophy className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Arcade Leaderboard</span>
+              </motion.button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
+              <div className="text-[10px] font-black uppercase text-zinc-500">Arcade Saved</div>
+              <div className="text-base sm:text-lg font-black text-emerald-700 mt-0.5">
+                {currency === 'USD'
+                  ? `$${((arcadeStats?.totalArcadeSavedInr || 0) / INR_PER_USD).toFixed(1)}`
+                  : `₹${Math.round(arcadeStats?.totalArcadeSavedInr || 0).toLocaleString('en-IN')}`}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
+              <div className="text-[10px] font-black uppercase text-zinc-500">Best 15s Round</div>
+              <div className="text-base sm:text-lg font-black text-[#18181B] mt-0.5">
+                {currency === 'USD'
+                  ? `$${((arcadeStats?.bestRoundSavedInr || 0) / INR_PER_USD).toFixed(1)}`
+                  : `₹${Math.round(arcadeStats?.bestRoundSavedInr || 0).toLocaleString('en-IN')}`}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
+              <div className="text-[10px] font-black uppercase text-zinc-500">Max Combo</div>
+              <div className="text-base sm:text-lg font-black text-[#18181B] mt-0.5">
+                ⚡ x{arcadeStats?.bestCombo || 1}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
+              <div className="text-[10px] font-black uppercase text-zinc-500">Rounds Played</div>
+              <div className="text-base sm:text-lg font-black text-[#18181B] mt-0.5">
+                🎯 {arcadeStats?.gamesPlayed || 0}
+              </div>
+            </div>
+          </div>
+
+          {arcadeStats?.recentRuns?.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] font-black uppercase text-zinc-500 mr-1">
+                Recent Runs:
+              </span>
+              {arcadeStats.recentRuns.slice(0, 4).map((run) => (
+                <span
+                  key={run.id}
+                  className="px-2.5 py-1 rounded-full bg-[#FAFAFA] border border-[#18181B] text-[11px] font-bold text-[#18181B]"
+                >
+                  {run.unitEmoji}{' '}
+                  {currency === 'USD'
+                    ? `$${(run.savedInr / INR_PER_USD).toFixed(1)}`
+                    : `₹${Math.round(run.savedInr).toLocaleString('en-IN')}`}{' '}
+                  (x{run.bestCombo})
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* Phase 14: Live India Impulse Feed & Broke-O-Meter */}
         <IndiaImpulseFeed
           itemName={itemName}
@@ -2169,6 +2307,7 @@ export default function App() {
       />
 
       {/* Modals */}
+      <Suspense fallback={null}>
       <AnimatePresence>
         {pitTarget && (
           <PhysicsPitModal
@@ -2182,6 +2321,8 @@ export default function App() {
               handleGrantXp(100, 'play_arcade');
               handleSaveMoney(amt);
             }}
+            onRoundComplete={handleArcadeRoundComplete}
+            onOpenArcadeLeaderboard={() => openProfileModal('leaderboard', 'arcade')}
             onClose={() => setPitTarget(null)}
           />
         )}
@@ -2202,7 +2343,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <Suspense fallback={null}>
       <AnimatePresence>
         {showCustomModal && (
           <CustomUnitModal
@@ -2252,6 +2392,9 @@ export default function App() {
             accent={activeMode.accent}
             currentUser={currentUser}
             pendingScore={pendingScore}
+            initialTab={leaderboardInitialTab}
+            initialBoardMode={leaderboardInitialBoardMode}
+            arcadeStats={arcadeStats}
             xpProfile={xpProfile}
             streakState={streakState}
             totalSavedInr={totalSavedInr}
@@ -2260,7 +2403,11 @@ export default function App() {
             userLocation={userLocation}
             onUserChange={setCurrentUser}
             onClearPendingScore={() => setPendingScore(null)}
-            onClose={() => setShowLeaderboardModal(false)}
+            onClose={() => {
+              setShowLeaderboardModal(false);
+              setLeaderboardInitialTab(null);
+              setLeaderboardInitialBoardMode('speedrun');
+            }}
           />
         )}
       </AnimatePresence>

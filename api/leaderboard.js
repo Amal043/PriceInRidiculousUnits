@@ -20,6 +20,14 @@ async function getDailyBoard(dailyCol, dateKey) {
     .toArray();
 }
 
+async function getArcadeBoard(arcadeCol) {
+  return arcadeCol
+    .find({ id: { $not: /^seed-/ } }, { projection: { _id: 0 } })
+    .sort({ totalArcadeSavedInr: -1, bestRoundSavedInr: -1 })
+    .limit(50)
+    .toArray();
+}
+
 export default async function handler(req, res) {
   try {
     const db = await getDb();
@@ -74,39 +82,10 @@ export default async function handler(req, res) {
         return res.status(200).json({ rankings, type });
       }
 
-      if (
-        typeof mutationDate === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(mutationDate) &&
-        typeof mutationId === 'string' &&
-        VALID_MUTATIONS.has(mutationId)
-      ) {
-        const dailyCol = db.collection('daily_scores');
-        const existingDaily = await dailyCol.findOne({ id: authUser.id, date: mutationDate });
-        if (!existingDaily) {
-          await dailyCol.insertOne({
-            id: authUser.id,
-            username: authUser.username,
-            avatar: authUser.avatar,
-            date: mutationDate,
-            mutationId,
-            bestTime: rounded,
-            badge: cleanBadge,
-            updatedAt: new Date(),
-          });
-        } else if (rounded < existingDaily.bestTime) {
-          await dailyCol.updateOne(
-            { id: authUser.id, date: mutationDate },
-            {
-              $set: {
-                bestTime: rounded,
-                avatar: authUser.avatar,
-                badge: cleanBadge,
-                mutationId,
-                updatedAt: new Date(),
-              },
-            }
-          );
-        }
+      if (type === 'arcade') {
+        const arcadeCol = db.collection('arcade_scores');
+        const board = await getArcadeBoard(arcadeCol);
+        return res.status(200).json({ board, type: 'arcade' });
       }
 
       const board = await getSortedBoard(scoresCol);
@@ -120,6 +99,67 @@ export default async function handler(req, res) {
       }
 
       const body = await parseRequestBody(req);
+
+      if (body.type === 'arcade') {
+        const rawSaved = Number(body.savedInr);
+        const rawCancelled = Number(body.cancelledCount);
+        const rawCombo = Number(body.bestCombo);
+
+        if (
+          !Number.isFinite(rawSaved) ||
+          rawSaved < 0 ||
+          rawSaved > 500000 ||
+          !Number.isFinite(rawCancelled) ||
+          rawCancelled < 0 ||
+          rawCancelled > 500 ||
+          !Number.isFinite(rawCombo) ||
+          rawCombo < 1 ||
+          rawCombo > 100
+        ) {
+          return res.status(400).json({ error: 'Invalid arcade score values.' });
+        }
+
+        const savedInr = Math.round(rawSaved);
+        const cancelledCount = Math.round(rawCancelled);
+        const bestCombo = Math.round(rawCombo);
+        const unitName =
+          typeof body.unitName === 'string' && body.unitName.trim()
+            ? body.unitName.trim().slice(0, 40)
+            : 'Impulse Unit';
+        const unitEmoji =
+          typeof body.unitEmoji === 'string' && body.unitEmoji.trim()
+            ? body.unitEmoji.trim().slice(0, 8)
+            : '🎮';
+
+        const arcadeCol = db.collection('arcade_scores');
+        await arcadeCol.updateOne(
+          { id: authUser.id },
+          {
+            $set: {
+              id: authUser.id,
+              username: authUser.username,
+              avatar: authUser.avatar,
+              lastUnitName: unitName,
+              lastUnitEmoji: unitEmoji,
+              updatedAt: new Date(),
+            },
+            $inc: {
+              totalArcadeSavedInr: savedInr,
+              totalCancelled: cancelledCount,
+              gamesPlayed: 1,
+            },
+            $max: {
+              bestRoundSavedInr: savedInr,
+              bestCombo,
+            },
+          },
+          { upsert: true }
+        );
+
+        const board = await getArcadeBoard(arcadeCol);
+        return res.status(200).json({ board, type: 'arcade' });
+      }
+
       const { timeSeconds, badge, mutationDate, mutationId } = body;
       if (
         typeof timeSeconds !== 'number' ||
@@ -160,39 +200,10 @@ export default async function handler(req, res) {
         );
       }
 
-      if (
-        typeof mutationDate === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(mutationDate) &&
-        typeof mutationId === 'string' &&
-        VALID_MUTATIONS.has(mutationId)
-      ) {
-        const dailyCol = db.collection('daily_scores');
-        const existingDaily = await dailyCol.findOne({ id: authUser.id, date: mutationDate });
-        if (!existingDaily) {
-          await dailyCol.insertOne({
-            id: authUser.id,
-            username: authUser.username,
-            avatar: authUser.avatar,
-            date: mutationDate,
-            mutationId,
-            bestTime: rounded,
-            badge: cleanBadge,
-            updatedAt: new Date(),
-          });
-        } else if (rounded < existingDaily.bestTime) {
-          await dailyCol.updateOne(
-            { id: authUser.id, date: mutationDate },
-            {
-              $set: {
-                bestTime: rounded,
-                avatar: authUser.avatar,
-                badge: cleanBadge,
-                mutationId,
-                updatedAt: new Date(),
-              },
-            }
-          );
-        }
+      if (type === 'arcade') {
+        const arcadeCol = db.collection('arcade_scores');
+        const board = await getArcadeBoard(arcadeCol);
+        return res.status(200).json({ board, type: 'arcade' });
       }
 
       const board = await getSortedBoard(scoresCol);

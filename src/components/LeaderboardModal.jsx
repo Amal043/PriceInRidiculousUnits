@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getTodayBossMutation } from '../utils/dailyMutation';
 import {
+  fetchArcadeLeaderboard,
   fetchDailyLeaderboard,
   fetchLeaderboard,
   loginUser,
@@ -35,6 +36,9 @@ export function LeaderboardModal({
   accent,
   currentUser,
   pendingScore, // { timeSeconds, badge, mutationId, mutationDate } or null
+  initialTab = null, // 'profile' | 'leaderboard'
+  initialBoardMode = 'speedrun', // 'speedrun' | 'arcade'
+  arcadeStats = null,
   xpProfile,
   streakState,
   totalSavedInr = 0,
@@ -46,7 +50,10 @@ export function LeaderboardModal({
   onClose,
 }) {
   const todayMutation = getTodayBossMutation();
-  const [mainTab, setMainTab] = useState(pendingScore ? 'leaderboard' : 'profile'); // 'profile' | 'leaderboard'
+  const [mainTab, setMainTab] = useState(
+    initialTab || (pendingScore ? 'leaderboard' : 'profile')
+  ); // 'profile' | 'leaderboard'
+  const [boardCategory, setBoardCategory] = useState(initialBoardMode); // 'speedrun' | 'arcade'
   const [boardTab, setBoardTab] = useState('all'); // 'all' | 'daily'
   const [authTab, setAuthTab] = useState('register'); // 'register' | 'login'
   const [username, setUsername] = useState('');
@@ -58,6 +65,7 @@ export function LeaderboardModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [board, setBoard] = useState([]);
   const [dailyBoard, setDailyBoard] = useState([]);
+  const [arcadeBoard, setArcadeBoard] = useState([]);
   const [isLoadingBoard, setIsLoadingBoard] = useState(true);
 
   const [editingProfile, setEditingProfile] = useState(false);
@@ -83,30 +91,31 @@ export function LeaderboardModal({
     async function load() {
       setIsLoadingBoard(true);
       if (currentUser && pendingScore) {
-        const updated = await submitScore(
-          currentUser,
-          pendingScore.timeSeconds,
-          pendingScore.badge,
-          {
+        const [updated, daily, arcade] = await Promise.all([
+          submitScore(currentUser, pendingScore.timeSeconds, pendingScore.badge, {
             mutationId: pendingScore.mutationId || todayMutation.id,
             mutationDate: pendingScore.mutationDate || todayMutation.dateKey,
-          }
-        );
-        const daily = await fetchDailyLeaderboard(todayMutation.dateKey);
+          }),
+          fetchDailyLeaderboard(todayMutation.dateKey),
+          fetchArcadeLeaderboard(),
+        ]);
         if (active) {
           setBoard(updated);
           setDailyBoard(daily);
+          setArcadeBoard(arcade);
           setIsLoadingBoard(false);
           onClearPendingScore?.();
         }
       } else {
-        const [list, daily] = await Promise.all([
+        const [list, daily, arcade] = await Promise.all([
           fetchLeaderboard(),
           fetchDailyLeaderboard(todayMutation.dateKey),
+          fetchArcadeLeaderboard(),
         ]);
         if (active) {
           setBoard(list);
           setDailyBoard(daily);
+          setArcadeBoard(arcade);
           setIsLoadingBoard(false);
         }
       }
@@ -639,6 +648,20 @@ export function LeaderboardModal({
                   </div>
                 </div>
 
+                {/* Fruit-Crush Arcade Gaming Strip */}
+                <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+                  <span>
+                    🎮 Fruit-Crush Saved:{' '}
+                    <span className="text-emerald-700 font-black">
+                      {formatMoney(arcadeStats?.totalArcadeSavedInr || 0)}
+                    </span>
+                  </span>
+                  <span className="text-zinc-600">
+                    Best: {formatMoney(arcadeStats?.bestRoundSavedInr || 0)} • x
+                    {arcadeStats?.bestCombo || 1} Combo • {arcadeStats?.gamesPlayed || 0} Games
+                  </span>
+                </div>
+
                 {/* Badges Strip */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t-2 border-dashed border-zinc-200">
                   <div className="flex flex-wrap gap-1.5">
@@ -779,146 +802,286 @@ export function LeaderboardModal({
           ) : (
             /* LEADERBOARD TAB */
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSwitch();
-                      setBoardTab('all');
-                    }}
-                    style={boardTab === 'all' ? { backgroundColor: accent } : undefined}
-                    className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
-                      boardTab === 'all' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
-                    }`}
-                  >
-                    🏆 All-Time
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSwitch();
-                      setBoardTab('daily');
-                    }}
-                    style={boardTab === 'daily' ? { backgroundColor: accent } : undefined}
-                    className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
-                      boardTab === 'daily' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
-                    }`}
-                  >
-                    ⚡ Today&apos;s Mutation
-                  </button>
-                </div>
-
-                <span className="text-[11px] font-extrabold text-zinc-600">
-                  {todayMutation.emoji} {todayMutation.title}
-                </span>
+              {/* Leaderboard Section Switcher: Speedrun Boss vs Fruit-Crush Savers */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSwitch();
+                    setBoardCategory('speedrun');
+                  }}
+                  style={boardCategory === 'speedrun' ? { backgroundColor: accent } : undefined}
+                  className={`py-1.5 px-2 rounded-xl text-xs font-black cursor-pointer ${
+                    boardCategory === 'speedrun'
+                      ? 'border-2 border-[#18181B] text-[#18181B]'
+                      : 'text-zinc-500 hover:bg-zinc-100'
+                  }`}
+                >
+                  ⏱️ Speedrun Boss
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSwitch();
+                    setBoardCategory('arcade');
+                  }}
+                  style={boardCategory === 'arcade' ? { backgroundColor: accent } : undefined}
+                  className={`py-1.5 px-2 rounded-xl text-xs font-black cursor-pointer ${
+                    boardCategory === 'arcade'
+                      ? 'border-2 border-[#18181B] text-[#18181B]'
+                      : 'text-zinc-500 hover:bg-zinc-100'
+                  }`}
+                >
+                  🎮 Fruit-Crush Savers
+                </button>
               </div>
 
-              {(() => {
-                const activeList = boardTab === 'daily' ? dailyBoard : board;
-                const activeRankIdx = currentUser
-                  ? activeList.findIndex(
-                      (r) => r.id === currentUser.id || r.username === currentUser.username
-                    )
-                  : -1;
+              {boardCategory === 'arcade' ? (
+                /* FRUIT-CRUSH ARCADE LEADERBOARD */
+                (() => {
+                  const arcadeRankIdx = currentUser
+                    ? arcadeBoard.findIndex(
+                        (r) => r.id === currentUser.id || r.username === currentUser.username
+                      )
+                    : -1;
 
-                if (isLoadingBoard) {
-                  return (
-                    <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
-                      Loading Leaderboard...
-                    </div>
-                  );
-                }
-
-                if (activeList.length === 0) {
-                  return (
-                    <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-6 text-center space-y-2">
-                      <div className="text-4xl">
-                        {boardTab === 'daily' ? todayMutation.emoji : '🏁'}
+                  if (isLoadingBoard) {
+                    return (
+                      <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
+                        Loading Fruit-Crush Savers...
                       </div>
-                      <div className="text-base font-black text-[#18181B]">
-                        {boardTab === 'daily'
-                          ? `No ${todayMutation.title} Times Today!`
-                          : 'No Speedrun Times Yet!'}
-                      </div>
-                      <p className="text-xs font-bold text-zinc-600">
-                        Catch the 10-stage &ldquo;Surprise Me 🎲&rdquo; boss to claim{' '}
-                        {boardTab === 'daily' ? "today's Daily Champion crown" : 'the #1 spot'}.
-                      </p>
-                    </div>
-                  );
-                }
+                    );
+                  }
 
-                return (
-                  <>
-                    {activeRankIdx >= 0 && (
-                      <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex items-center justify-between gap-2">
-                        <div className="text-xs sm:text-sm font-extrabold">
-                          Your Rank: <span className="text-base">#{activeRankIdx + 1}</span>
+                  if (arcadeBoard.length === 0) {
+                    return (
+                      <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-6 text-center space-y-2">
+                        <div className="text-4xl">🎮</div>
+                        <div className="text-base font-black text-[#18181B]">
+                          No Fruit-Crush Scores Yet!
                         </div>
-                        <div className="text-xs font-bold text-zinc-600">
-                          {activeRankIdx === 0
-                            ? boardTab === 'daily'
-                              ? "👑 Today's Daily Champion!"
-                              : '👑 You are #1! Undisputed Boss!'
-                            : `Beat #${activeRankIdx} (${activeList[activeRankIdx - 1].bestTime.toFixed(2)}s) to climb!`}
-                        </div>
+                        <p className="text-xs font-bold text-zinc-600">
+                          Click &ldquo;Play &amp; Save 🎮&rdquo; on any unit card, slash flying
+                          impulses for 15s, and claim the #1 Arcade Saver spot!
+                        </p>
                       </div>
-                    )}
+                    );
+                  }
 
-                    <div className="space-y-2">
-                      {activeList.map((row, idx) => {
-                        const isMe =
-                          currentUser &&
-                          (row.id === currentUser.id || row.username === currentUser.username);
-                        const medal =
-                          idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                  return (
+                    <>
+                      {arcadeRankIdx >= 0 && (
+                        <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-xs sm:text-sm font-extrabold">
+                            Your Arcade Rank: <span className="text-base">#{arcadeRankIdx + 1}</span>
+                          </div>
+                          <div className="text-xs font-bold text-zinc-600">
+                            {arcadeRankIdx === 0
+                              ? '👑 #1 Fruit-Crush Saver!'
+                              : `Save ${formatMoney(
+                                  Math.max(
+                                    0,
+                                    (arcadeBoard[arcadeRankIdx - 1].totalArcadeSavedInr || 0) -
+                                      (arcadeBoard[arcadeRankIdx].totalArcadeSavedInr || 0)
+                                  )
+                                )} more to pass #${arcadeRankIdx}!`}
+                          </div>
+                        </div>
+                      )}
 
-                        return (
-                          <div
-                            key={`${row.id}-${row.username}`}
-                            style={isMe ? { backgroundColor: accent } : undefined}
-                            className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
-                              isMe ? 'shadow-brutal-sm' : 'bg-white'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-7 text-center font-black text-sm shrink-0">
-                                {medal}
-                              </span>
-                              <span className="text-xl shrink-0">{row.avatar}</span>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="font-extrabold text-sm truncate">
-                                    {row.username}
-                                  </span>
-                                  {idx === 0 && boardTab === 'daily' && (
-                                    <span className="px-1.5 py-0.5 rounded-full bg-amber-300 border border-[#18181B] text-[9px] font-black">
-                                      👑 DAILY CHAMP
+                      <div className="space-y-2">
+                        {arcadeBoard.map((row, idx) => {
+                          const isMe =
+                            currentUser &&
+                            (row.id === currentUser.id || row.username === currentUser.username);
+                          const medal =
+                            idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+
+                          return (
+                            <div
+                              key={`${row.id}-${row.username}-arcade`}
+                              style={isMe ? { backgroundColor: accent } : undefined}
+                              className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
+                                isMe ? 'shadow-brutal-sm' : 'bg-white'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-7 text-center font-black text-sm shrink-0">
+                                  {medal}
+                                </span>
+                                <span className="text-xl shrink-0">{row.avatar || '🎮'}</span>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-extrabold text-sm truncate">
+                                      {row.username}
                                     </span>
-                                  )}
-                                  {isMe && (
-                                    <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
-                                      YOU
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[11px] font-bold text-zinc-600 truncate">
-                                  {row.badge}
+                                    {isMe && (
+                                      <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
+                                        YOU
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] font-bold text-zinc-600 truncate">
+                                    Best: {formatMoney(row.bestRoundSavedInr || 0)} • x
+                                    {row.bestCombo || 1} Combo • {row.gamesPlayed || 1} games
+                                  </div>
                                 </div>
                               </div>
-                            </div>
 
-                            <div className="font-mono font-black text-sm sm:text-base shrink-0">
-                              {row.bestTime.toFixed(2)}s
+                              <div className="font-mono font-black text-sm sm:text-base text-emerald-700 shrink-0">
+                                {formatMoney(row.totalArcadeSavedInr || 0)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  );
+                })()
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSwitch();
+                          setBoardTab('all');
+                        }}
+                        style={boardTab === 'all' ? { backgroundColor: accent } : undefined}
+                        className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
+                          boardTab === 'all' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
+                        }`}
+                      >
+                        🏆 All-Time
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSwitch();
+                          setBoardTab('daily');
+                        }}
+                        style={boardTab === 'daily' ? { backgroundColor: accent } : undefined}
+                        className={`px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${
+                          boardTab === 'daily' ? 'border-2 border-[#18181B]' : 'text-zinc-500'
+                        }`}
+                      >
+                        ⚡ Today&apos;s Mutation
+                      </button>
+                    </div>
+
+                    <span className="text-[11px] font-extrabold text-zinc-600">
+                      {todayMutation.emoji} {todayMutation.title}
+                    </span>
+                  </div>
+
+                  {(() => {
+                    const activeList = boardTab === 'daily' ? dailyBoard : board;
+                    const activeRankIdx = currentUser
+                      ? activeList.findIndex(
+                          (r) => r.id === currentUser.id || r.username === currentUser.username
+                        )
+                      : -1;
+
+                    if (isLoadingBoard) {
+                      return (
+                        <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
+                          Loading Leaderboard...
+                        </div>
+                      );
+                    }
+
+                    if (activeList.length === 0) {
+                      return (
+                        <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-6 text-center space-y-2">
+                          <div className="text-4xl">
+                            {boardTab === 'daily' ? todayMutation.emoji : '🏁'}
+                          </div>
+                          <div className="text-base font-black text-[#18181B]">
+                            {boardTab === 'daily'
+                              ? `No ${todayMutation.title} Times Today!`
+                              : 'No Speedrun Times Yet!'}
+                          </div>
+                          <p className="text-xs font-bold text-zinc-600">
+                            Catch the 10-stage &ldquo;Surprise Me 🎲&rdquo; boss to claim{' '}
+                            {boardTab === 'daily' ? "today's Daily Champion crown" : 'the #1 spot'}.
+                          </p>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <>
+                        {activeRankIdx >= 0 && (
+                          <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm px-4 py-2.5 flex items-center justify-between gap-2">
+                            <div className="text-xs sm:text-sm font-extrabold">
+                              Your Rank: <span className="text-base">#{activeRankIdx + 1}</span>
+                            </div>
+                            <div className="text-xs font-bold text-zinc-600">
+                              {activeRankIdx === 0
+                                ? boardTab === 'daily'
+                                  ? "👑 Today's Daily Champion!"
+                                  : '👑 You are #1! Undisputed Boss!'
+                                : `Beat #${activeRankIdx} (${activeList[activeRankIdx - 1].bestTime.toFixed(2)}s) to climb!`}
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </>
-                );
-              })()}
+                        )}
+
+                        <div className="space-y-2">
+                          {activeList.map((row, idx) => {
+                            const isMe =
+                              currentUser &&
+                              (row.id === currentUser.id || row.username === currentUser.username);
+                            const medal =
+                              idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+
+                            return (
+                              <div
+                                key={`${row.id}-${row.username}`}
+                                style={isMe ? { backgroundColor: accent } : undefined}
+                                className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border-2 border-[#18181B] ${
+                                  isMe ? 'shadow-brutal-sm' : 'bg-white'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="w-7 text-center font-black text-sm shrink-0">
+                                    {medal}
+                                  </span>
+                                  <span className="text-xl shrink-0">{row.avatar}</span>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="font-extrabold text-sm truncate">
+                                        {row.username}
+                                      </span>
+                                      {idx === 0 && boardTab === 'daily' && (
+                                        <span className="px-1.5 py-0.5 rounded-full bg-amber-300 border border-[#18181B] text-[9px] font-black">
+                                          👑 DAILY CHAMP
+                                        </span>
+                                      )}
+                                      {isMe && (
+                                        <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px] font-extrabold">
+                                          YOU
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] font-bold text-zinc-600 truncate">
+                                      {row.badge}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="font-mono font-black text-sm sm:text-base shrink-0">
+                                  {row.bestTime.toFixed(2)}s
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
             </div>
           )}
         </div>

@@ -358,3 +358,162 @@ export async function submitScore(
   writeJson(SCORES_KEY, sorted);
   return sorted;
 }
+
+const ARCADE_STATS_KEY = 'worthit_arcade_stats_v1';
+const ARCADE_BOARD_KEY = 'worthit_arcade_leaderboard_v1';
+
+export function getLocalArcadeStats() {
+  const fallback = {
+    totalArcadeSavedInr: 0,
+    bestRoundSavedInr: 0,
+    bestCombo: 1,
+    totalCancelled: 0,
+    gamesPlayed: 0,
+    recentRuns: [],
+  };
+  const data = readJson(ARCADE_STATS_KEY, fallback);
+  if (!data || typeof data !== 'object') return fallback;
+  return {
+    totalArcadeSavedInr: Number(data.totalArcadeSavedInr) || 0,
+    bestRoundSavedInr: Number(data.bestRoundSavedInr) || 0,
+    bestCombo: Math.max(1, Number(data.bestCombo) || 1),
+    totalCancelled: Number(data.totalCancelled) || 0,
+    gamesPlayed: Number(data.gamesPlayed) || 0,
+    recentRuns: Array.isArray(data.recentRuns) ? data.recentRuns : [],
+  };
+}
+
+export function recordLocalArcadeRun({
+  savedInr = 0,
+  cancelledCount = 0,
+  bestCombo = 1,
+  unitName = 'Impulse Unit',
+  unitEmoji = '🎮',
+}) {
+  const prev = getLocalArcadeStats();
+  const cleanSaved = Math.max(0, Math.round(Number(savedInr) || 0));
+  const cleanCancelled = Math.max(0, Math.round(Number(cancelledCount) || 0));
+  const cleanCombo = Math.max(1, Math.round(Number(bestCombo) || 1));
+
+  const next = {
+    totalArcadeSavedInr: prev.totalArcadeSavedInr + cleanSaved,
+    bestRoundSavedInr: Math.max(prev.bestRoundSavedInr, cleanSaved),
+    bestCombo: Math.max(prev.bestCombo, cleanCombo),
+    totalCancelled: prev.totalCancelled + cleanCancelled,
+    gamesPlayed: prev.gamesPlayed + 1,
+    recentRuns: [
+      {
+        id: `run-${Date.now()}`,
+        savedInr: cleanSaved,
+        cancelledCount: cleanCancelled,
+        bestCombo: cleanCombo,
+        unitName: String(unitName || 'Impulse Unit').slice(0, 40),
+        unitEmoji: String(unitEmoji || '🎮').slice(0, 8),
+        playedAt: new Date().toISOString(),
+      },
+      ...prev.recentRuns,
+    ].slice(0, 8),
+  };
+
+  writeJson(ARCADE_STATS_KEY, next);
+  return next;
+}
+
+export async function fetchArcadeLeaderboard() {
+  try {
+    const res = await fetch('/api/leaderboard?type=arcade');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.board)) {
+        const clean = data.board.filter((entry) => !String(entry.id || '').startsWith('seed-'));
+        writeJson(ARCADE_BOARD_KEY, clean);
+        return clean;
+      }
+    }
+  } catch {
+    // Fallback to localStorage if API unavailable
+  }
+  const local = readJson(ARCADE_BOARD_KEY, []);
+  return Array.isArray(local)
+    ? local
+        .filter((entry) => !String(entry.id || '').startsWith('seed-'))
+        .sort((a, b) => (b.totalArcadeSavedInr || 0) - (a.totalArcadeSavedInr || 0))
+    : [];
+}
+
+export async function submitArcadeScore({
+  savedInr = 0,
+  cancelledCount = 0,
+  bestCombo = 1,
+  unitName = 'Impulse Unit',
+  unitEmoji = '🎮',
+}) {
+  const user = getCurrentUser();
+  if (!user) return fetchArcadeLeaderboard();
+
+  const cleanSaved = Math.max(0, Math.round(Number(savedInr) || 0));
+  const cleanCancelled = Math.max(0, Math.round(Number(cancelledCount) || 0));
+  const cleanCombo = Math.max(1, Math.round(Number(bestCombo) || 1));
+
+  try {
+    const token = getAuthToken();
+    const res = await fetch('/api/leaderboard', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        type: 'arcade',
+        savedInr: cleanSaved,
+        cancelledCount: cleanCancelled,
+        bestCombo: cleanCombo,
+        unitName,
+        unitEmoji,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.board)) {
+        writeJson(ARCADE_BOARD_KEY, data.board);
+        return data.board;
+      }
+    }
+  } catch {
+    // Fallback to localStorage if offline
+  }
+
+  const local = await fetchArcadeLeaderboard();
+  const idx = local.findIndex((e) => e.id === user.id || e.username === user.username);
+  if (idx >= 0) {
+    local[idx] = {
+      ...local[idx],
+      avatar: user.avatar,
+      totalArcadeSavedInr: (local[idx].totalArcadeSavedInr || 0) + cleanSaved,
+      bestRoundSavedInr: Math.max(local[idx].bestRoundSavedInr || 0, cleanSaved),
+      bestCombo: Math.max(local[idx].bestCombo || 1, cleanCombo),
+      totalCancelled: (local[idx].totalCancelled || 0) + cleanCancelled,
+      gamesPlayed: (local[idx].gamesPlayed || 0) + 1,
+      lastUnitName: unitName,
+      lastUnitEmoji: unitEmoji,
+    };
+  } else {
+    local.push({
+      id: user.id,
+      username: user.username,
+      avatar: user.avatar,
+      totalArcadeSavedInr: cleanSaved,
+      bestRoundSavedInr: cleanSaved,
+      bestCombo: cleanCombo,
+      totalCancelled: cleanCancelled,
+      gamesPlayed: 1,
+      lastUnitName: unitName,
+      lastUnitEmoji: unitEmoji,
+    });
+  }
+  const sorted = [...local].sort(
+    (a, b) => (b.totalArcadeSavedInr || 0) - (a.totalArcadeSavedInr || 0)
+  );
+  writeJson(ARCADE_BOARD_KEY, sorted);
+  return sorted;
+}

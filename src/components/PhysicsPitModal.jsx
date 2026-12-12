@@ -11,9 +11,12 @@ export function PhysicsPitModal({
   currency = 'INR',
   inrPerUsd = 84,
   onSaveMoney,
+  onRoundComplete,
+  onOpenArcadeLeaderboard,
   onClose,
 }) {
   const canvasRef = useRef(null);
+  const reportedRef = useRef(false);
 
   const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
   const [savedInr, setSavedInr] = useState(0);
@@ -61,8 +64,29 @@ export function PhysicsPitModal({
     [currency, inrPerUsd]
   );
 
+  const finishRound = useCallback(() => {
+    const g = gameRef.current;
+    if (reportedRef.current) return;
+    reportedRef.current = true;
+    g.gameOver = true;
+    setGameOver(true);
+    playVictory();
+    if (g.savedInr > 0 && onSaveMoney) {
+      onSaveMoney(g.savedInr);
+    }
+    if (onRoundComplete) {
+      onRoundComplete({
+        savedInr: g.savedInr,
+        cancelledCount: g.cancelledCount,
+        bestCombo: g.bestCombo,
+        unit,
+      });
+    }
+  }, [onSaveMoney, onRoundComplete, unit]);
+
   // Reset & start round
   const startNewRound = useCallback(() => {
+    reportedRef.current = false;
     gameRef.current = {
       entities: [],
       particles: [],
@@ -98,16 +122,11 @@ export function PhysicsPitModal({
       g.timeLeft = Math.max(0, g.timeLeft - 1);
       setTimeLeft(g.timeLeft);
       if (g.timeLeft <= 0) {
-        g.gameOver = true;
-        setGameOver(true);
-        playVictory();
-        if (g.savedInr > 0 && onSaveMoney) {
-          onSaveMoney(g.savedInr);
-        }
+        finishRound();
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [gameOver, roundSeed, onSaveMoney]);
+  }, [gameOver, roundSeed, finishRound]);
 
   // Main 60fps Canvas Arcade Loop
   useEffect(() => {
@@ -349,8 +368,7 @@ export function PhysicsPitModal({
           }
 
           if (g.timeLeft <= 0) {
-            g.gameOver = true;
-            setGameOver(true);
+            finishRound();
           }
         } else {
           // Unit cancelled!
@@ -530,7 +548,7 @@ export function PhysicsPitModal({
                     <div className="inline-block px-3 py-1 rounded-full border-2 border-[#18181B] bg-white text-xs font-extrabold">
                       Best Combo: x{bestCombo}
                     </div>
-                    <div className="pt-2 flex items-center justify-center gap-2.5">
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
                       <motion.button
                         type="button"
                         onClick={() => {
@@ -545,6 +563,21 @@ export function PhysicsPitModal({
                         <RotateCcw className="w-4 h-4 stroke-[2.5]" />
                         <span>Play Again 🔁</span>
                       </motion.button>
+                      {onOpenArcadeLeaderboard && (
+                        <motion.button
+                          type="button"
+                          onClick={() => {
+                            playPop();
+                            onClose();
+                            onOpenArcadeLeaderboard();
+                          }}
+                          whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                          whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FEF08A] border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-xs sm:text-sm text-[#18181B]"
+                        >
+                          <span>🏆 Arcade Board</span>
+                        </motion.button>
+                      )}
                       <motion.button
                         type="button"
                         onClick={onClose}
