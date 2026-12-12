@@ -63,7 +63,7 @@ export async function fetchLeaderboard() {
   return getLocalLeaderboard();
 }
 
-export async function registerUser({ username, password, avatar }) {
+export async function registerUser({ username, password, avatar, referredBy = null }) {
   const cleanName = username.trim();
   if (!cleanName || cleanName.length < 2) {
     return { error: 'Username must be at least 2 characters.' };
@@ -76,7 +76,7 @@ export async function registerUser({ username, password, avatar }) {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: cleanName, password, avatar }),
+      body: JSON.stringify({ username: cleanName, password, avatar, referredBy }),
     });
 
     if (res.status !== 404) {

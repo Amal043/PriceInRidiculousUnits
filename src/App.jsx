@@ -36,6 +36,9 @@ import { TimeTravelCard } from './components/TimeTravelCard';
 import { WalletMascot } from './components/WalletMascot';
 import { WorthItChatbot } from './components/WorthItChatbot';
 
+const ArenaHubModal = lazy(() =>
+  import('./components/ArenaHubModal').then((m) => ({ default: m.ArenaHubModal }))
+);
 const BattleModeModal = lazy(() =>
   import('./components/BattleModeModal').then((m) => ({ default: m.BattleModeModal }))
 );
@@ -84,6 +87,9 @@ const IncomingCallModal = lazy(() =>
 const LeaderboardModal = lazy(() =>
   import('./components/LeaderboardModal').then((m) => ({ default: m.LeaderboardModal }))
 );
+const LevelUpSpinModal = lazy(() =>
+  import('./components/LevelUpSpinModal').then((m) => ({ default: m.LevelUpSpinModal }))
+);
 const LocationUnlockModal = lazy(() =>
   import('./components/LocationUnlockModal').then((m) => ({ default: m.LocationUnlockModal }))
 );
@@ -112,12 +118,32 @@ const WelcomeGuideModal = lazy(() =>
   import('./components/WelcomeGuideModal').then((m) => ({ default: m.WelcomeGuideModal }))
 );
 import { INR_PER_USD, MODES, QUICK_CHIPS, SECRET_MODE, SURPRISE_PRESETS } from './data/units';
+import {
+  fetchArenaAnnouncements,
+  hitWeeklyRaid,
+  postArenaAnnouncement,
+  syncXpToServer,
+} from './utils/arenaApi';
 import { getSavedUserLocation, hasSavedUserLocation } from './utils/communityApi';
-import { canClaimTodayLoot, consumeArcadeBoost, loadDailyLootState } from './utils/dailyLoot';
+import {
+  canClaimTodayLoot,
+  consumeArcadeBoost,
+  loadDailyLootState,
+} from './utils/dailyLoot';
 import { getIstSnapshot } from './utils/istTime';
 import { getCurrentUser } from './utils/leaderboard';
 import { ACHIEVEMENT_BADGES, getStreakState, recordResistAction } from './utils/streak';
 import { extractProductFromUrl } from './utils/urlParser';
+import {
+  PENDING_REF_KEY,
+  awardXp,
+  completeDailyQuest,
+  computeLevelFromTotalXp,
+  isXpHappyHourIst,
+  loadDailyQuests,
+  loadXpProfile,
+  saveXpProfile,
+} from './utils/xpSystem';
 import {
   playAlarm,
   playChime,
@@ -170,6 +196,15 @@ function getInitialStateFromUrl() {
   }
   const params = new URLSearchParams(window.location.search);
   const pollParam = (params.get('poll') || '').trim().slice(0, 12);
+  const duelParam = (params.get('duel') || '').trim().toLowerCase().slice(0, 12);
+  const refParam = (params.get('ref') || '').trim().slice(0, 24);
+  if (refParam) {
+    try {
+      localStorage.setItem(PENDING_REF_KEY, refParam);
+    } catch {
+      // Ignore
+    }
+  }
   const isSharedOrChallenge =
     params.get('share') === '1' || params.get('challenge') === '1';
 
@@ -188,6 +223,7 @@ function getInitialStateFromUrl() {
       chipId: null,
       challengeBanner: null,
       pollId: pollParam || null,
+      duelId: duelParam || null,
     };
   }
 
@@ -323,6 +359,15 @@ export default function App() {
   const [lootState, setLootState] = useState(() => loadDailyLootState());
   const [showLootModal, setShowLootModal] = useState(false);
   const canClaimLoot = canClaimTodayLoot(lootState);
+
+  // Arena & XP Hub (Levels 1-100, Quests, Raid, 1v1 Duels, Referrals)
+  const [xpProfile, setXpProfile] = useState(() => loadXpProfile());
+  const [questState, setQuestState] = useState(() => loadDailyQuests());
+  const [showArenaModal, setShowArenaModal] = useState(Boolean(initial.duelId));
+  const [incomingDuelId, setIncomingDuelId] = useState(initial.duelId || null);
+  const [showLevelSpinModal, setShowLevelSpinModal] = useState(false);
+  const [announcements, setAnnouncements] = useState([]);
+  const [xpToast, setXpToast] = useState(null);
 
   // Enhancements: Daily Streak & Badges, Challenge Banner, Link Extractor, Regret Wrapped
   const [streakState, setStreakState] = useState(() => getStreakState());
@@ -750,6 +795,44 @@ export default function App() {
     setUnlockedSkins(SKINS.map((s) => s.id));
   };
 
+  useEffect(() => {
+    fetchArenaAnnouncements().then((list) => {
+      if (Array.isArray(list)) setAnnouncements(list);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!xpToast) return;
+    const t = setTimeout(() => setXpToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [xpToast]);
+
+  const handleGrantXp = (baseXp, questId = null) => {
+    let totalBase = baseXp;
+    if (questId) {
+      const qRes = completeDailyQuest(questId);
+      setQuestState(qRes.state);
+      if (qRes.newlyCompleted) totalBase += 250;
+      if (qRes.sweepBonus) totalBase += 500;
+    }
+    const res = awardXp(totalBase, { referralCount: xpProfile.referralCount });
+    setXpProfile(res.profile);
+    setXpToast(`+${res.earnedXp} XP ⚡${res.leveledUp ? ` • LEVEL ${res.newLevel}! 🎉` : ''}`);
+    if (currentUser) {
+      syncXpToServer(res.profile.totalXp, res.newLevel);
+    }
+    if (res.leveledUp) {
+      setShowLevelSpinModal(true);
+      if (currentUser) {
+        postArenaAnnouncement(`Reached Level ${res.newLevel}! 🎉`).then(() => {
+          fetchArenaAnnouncements().then((list) => {
+            if (Array.isArray(list)) setAnnouncements(list);
+          });
+        });
+      }
+    }
+  };
+
   const handleBossCatch = ({ elapsedSec, penaltySec, mutationId, mutationDate }) => {
     const winningPick = SURPRISE_PRESETS[Math.floor(Math.random() * SURPRISE_PRESETS.length)];
     const types = ['slot', 'lootbox', 'decrypt'];
@@ -770,6 +853,7 @@ export default function App() {
     setTimeout(() => setConfettiBurst(false), 1200);
     if (bossMeta) {
       setStreakState(recordResistAction({ totalSavedInr, bossDefeated: true }));
+      handleGrantXp(150);
       triggerCreativeSurprise(pick, bossMeta.elapsedSec, bossMeta.penaltySec, {
         mutationId: bossMeta.mutationId,
         mutationDate: bossMeta.mutationDate,
@@ -805,6 +889,8 @@ export default function App() {
       setStreakState(recordResistAction({ totalSavedInr: nextTotal }));
       setWalletCelebrateToken((t) => t + 1);
       unlockSkin('win95');
+      handleGrantXp(80, 'resist_one');
+      hitWeeklyRaid(amountInr);
     }
   };
 
@@ -977,6 +1063,19 @@ export default function App() {
             </motion.div>
           )}
 
+          {xpToast && (
+            <motion.div
+              key="toast-xp"
+              initial={{ y: -40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -40, opacity: 0 }}
+              style={{ backgroundColor: activeMode.accent }}
+              className="pointer-events-auto rounded-2xl border-2 border-[#18181B] shadow-brutal px-4 py-2 text-xs sm:text-sm font-black text-[#18181B] text-center"
+            >
+              {xpToast}
+            </motion.div>
+          )}
+
           {updateCompleteToast && (
             <motion.div
               key="toast-update-complete"
@@ -1010,6 +1109,8 @@ export default function App() {
         itemName={itemName}
         accent={activeMode.accent}
         istTimeLabel={istSnapshot.formatted12}
+        happyHour={isXpHappyHourIst()}
+        announcements={announcements}
       />
 
       {/* Subtle Neo-Brutalist top accent bar */}
@@ -1079,6 +1180,34 @@ export default function App() {
                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
               )}
             </motion.button>
+
+            {/* Compact Arena & XP Hub Pill (Levels 1-100, Quests, Raid, Duels, Referrals) */}
+            {(() => {
+              const lvInfo = computeLevelFromTotalXp(xpProfile.totalXp);
+              const hh = isXpHappyHourIst();
+              return (
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setIncomingDuelId(null);
+                    setShowArenaModal(true);
+                  }}
+                  whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
+                  whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
+                  style={{ backgroundColor: activeMode.accent }}
+                  title="Arena & XP Hub: Levels 1-100, Daily Quests, Global Raid, 1v1 Duels & Referrals"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
+                >
+                  <span>⚡ Lv.{lvInfo.level}</span>
+                  {hh && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                      2×
+                    </span>
+                  )}
+                </motion.button>
+              );
+            })()}
 
             {/* Daily No-Spend Streak & Badges Pill */}
             <div className="relative">
@@ -2131,6 +2260,7 @@ export default function App() {
           onRequestUnlock={() => setShowLocationModal(true)}
           onFeedChanged={(wasResist) => {
             setFeedRefreshToken((t) => t + 1);
+            handleGrantXp(60, 'duel_or_feed');
             if (wasResist) {
               setStreakState(recordResistAction({ totalSavedInr }));
             }
@@ -2222,7 +2352,10 @@ export default function App() {
             inrPerUsd={INR_PER_USD}
             arcadeBoostActive={lootState.arcadeBoostActive}
             onConsumeArcadeBoost={() => setLootState(consumeArcadeBoost())}
-            onSaveMoney={handleSaveMoney}
+            onSaveMoney={(amt) => {
+              handleGrantXp(100, 'play_arcade');
+              handleSaveMoney(amt);
+            }}
             onClose={() => setPitTarget(null)}
           />
         )}
@@ -2629,6 +2762,53 @@ export default function App() {
             onLootStateChange={setLootState}
             accent={activeMode.accent}
             onClose={() => setShowLootModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Arena & XP Hub Modal (Levels 1-100, Quests, Raid, 1v1 Duels, Referrals) */}
+      <AnimatePresence>
+        {showArenaModal && (
+          <ArenaHubModal
+            key="arena-hub-modal"
+            incomingDuelId={incomingDuelId}
+            xpProfile={xpProfile}
+            questState={questState}
+            currentUser={currentUser}
+            accent={activeMode.accent}
+            onEquipTitle={(titleId) => {
+              const next = saveXpProfile({ ...xpProfile, equippedTitleId: titleId });
+              setXpProfile(next);
+            }}
+            onOpenLevelSpin={() => setShowLevelSpinModal(true)}
+            onAwardXp={(amt, qId) => handleGrantXp(amt, qId)}
+            onOpenAuth={() => setShowLeaderboardModal(true)}
+            onClose={() => {
+              setShowArenaModal(false);
+              setIncomingDuelId(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Level-Up Bonus Spin Modal */}
+      <AnimatePresence>
+        {showLevelSpinModal && (
+          <LevelUpSpinModal
+            key="level-up-spin-modal"
+            level={computeLevelFromTotalXp(xpProfile.totalXp).level}
+            accent={activeMode.accent}
+            onClaimPrize={(prize) => {
+              const latest = loadXpProfile();
+              const decremented = saveXpProfile({
+                ...latest,
+                pendingLevelSpins: Math.max(0, latest.pendingLevelSpins - 1),
+              });
+              setXpProfile(decremented);
+              if (prize.type === 'xp') handleGrantXp(prize.amount);
+              else if (prize.type === 'saved') handleSaveMoney(prize.amount);
+            }}
+            onClose={() => setShowLevelSpinModal(false)}
           />
         )}
       </AnimatePresence>

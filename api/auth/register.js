@@ -9,7 +9,7 @@ export default async function handler(req, res) {
 
   try {
     const body = await parseRequestBody(req);
-    const { username, password, avatar } = body;
+    const { username, password, avatar, referredBy } = body;
     const cleanName = typeof username === 'string' ? username.trim() : '';
 
     if (cleanName.length < 2 || cleanName.length > 24) {
@@ -36,10 +36,32 @@ export default async function handler(req, res) {
       usernameLower,
       avatar: typeof avatar === 'string' && avatar.trim() ? avatar.trim().slice(0, 8) : '😎',
       passwordHash,
+      totalXp: 0,
+      level: 1,
+      referralCount: 0,
+      referredBy:
+        typeof referredBy === 'string' &&
+        referredBy.trim() &&
+        referredBy.trim().toLowerCase() !== usernameLower
+          ? referredBy.trim().slice(0, 24)
+          : null,
       createdAt: new Date(),
     };
 
     await users.insertOne(userDoc);
+
+    // Credit real referrer if valid user exists (never self-referral)
+    if (userDoc.referredBy) {
+      await users.updateOne(
+        { usernameLower: userDoc.referredBy.toLowerCase() },
+        {
+          $inc: {
+            referralCount: 1,
+            totalXp: 500,
+          },
+        }
+      );
+    }
 
     const sessionUser = {
       id: userDoc.id,

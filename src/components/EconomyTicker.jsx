@@ -1,6 +1,14 @@
 import React from 'react';
 
-export function EconomyTicker({ priceInInr, totalSavedInr, itemName, accent, istTimeLabel }) {
+export function EconomyTicker({
+  priceInInr,
+  totalSavedInr,
+  itemName,
+  accent,
+  istTimeLabel,
+  happyHour = false,
+  announcements = [],
+}) {
   const selfControlDrop =
     priceInInr <= 0 ? '+100.0%' : `-${Math.min(99.9, (priceInInr / 50000) * 100).toFixed(1)}%`;
   const momDisappointment =
@@ -50,6 +58,17 @@ export function EconomyTicker({ priceInInr, totalSavedInr, itemName, accent, ist
       >
         WORTHIT EXCHANGE • {istTimeLabel ? `${istTimeLabel} IST` : 'LIVE IST'}
       </span>
+      {happyHour && (
+        <span className="px-2 py-0.5 rounded bg-rose-500 text-white text-[10px] font-black uppercase tracking-wider animate-pulse">
+          🔥 2× XP HAPPY HOUR (8–10 PM IST)
+        </span>
+      )}
+      {announcements.map((ev, i) => (
+        <span key={`${prefix}-ev-${i}`} className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-amber-300">
+          <span>📣 {ev.username}: {ev.message}</span>
+          <span className="text-zinc-600 ml-2">•</span>
+        </span>
+      ))}
       {items.map((it, idx) => (
         <span key={`${prefix}-${idx}`} className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold">
           <span className="text-zinc-400">{it.label}</span>

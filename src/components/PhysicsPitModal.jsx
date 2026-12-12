@@ -372,7 +372,8 @@ export function PhysicsPitModal({
             setBestCombo(nextMult);
           }
 
-          const gainedInr = unit.priceInr * nextMult;
+          const isClutch = g.timeLeft <= 3;
+          const gainedInr = Math.round(unit.priceInr * nextMult * (isClutch ? 1.5 : 1));
           g.savedInr += gainedInr;
           g.cancelledCount += 1;
 

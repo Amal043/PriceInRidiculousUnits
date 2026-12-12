@@ -88,9 +88,16 @@ export function LeaderboardModal({
     setIsSubmitting(true);
     setError('');
 
+    let pendingRef = null;
+    try {
+      pendingRef = localStorage.getItem('worthit_pending_ref_v1');
+    } catch {
+      // Ignore
+    }
+
     const res =
       authTab === 'register'
-        ? await registerUser({ username, password, avatar })
+        ? await registerUser({ username, password, avatar, referredBy: pendingRef })
         : await loginUser({ username, password });
 
     if (res.error) {

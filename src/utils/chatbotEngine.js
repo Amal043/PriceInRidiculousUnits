@@ -38,6 +38,24 @@ const INTENTS = [
       `5. **Beat the Boss & Rank Up:** Catch the **10-Stage Surprise Me 🎲** Boss with today's **⚡ Daily Mutation** to claim **👑 Daily Champ** on the Leaderboard!`,
   },
   {
+    id: 'arena_xp_hub',
+    keywords: ['xp', 'level', 'levels', 'duel', 'duels', 'referral', 'referrals', 'ref', 'quest', 'quests', 'raid', 'boss raid', 'happy hour', 'rivalry', 'arena', 'clutch'],
+    samples: [
+      'how does xp level 1 to 100 work',
+      '1v1 friend duel challenge',
+      'referral link campus war',
+      'daily 3 quests weekly boss raid',
+      '2x xp happy hour',
+    ],
+    reply: () =>
+      `🏆 **WorthIt? Arena & XP Hub (Click \`⚡ Lv.X\` in Header):**\n\n` +
+      `• **📊 Levels 1–100:** Earn XP from resisting, Battles, Arcade (**1.5× Clutch Save** in final 3s!), Duels & Referrals (Lv 1 = 1,000 XP, Lv 2 = 2,500 XP, Lv 3 = 3,500 XP...). Leveling up unlocks **Milestone Titles** & a **🎰 Level-Up Bonus Spin**!\n` +
+      `• **🔥 2× XP Happy Hour:** Every night **8–10 PM IST**!\n` +
+      `• **⚡ Quests & Raid:** 3 Daily Quests (+250 XP each) + **Weekly Global Sale Monster Raid**.\n` +
+      `• **⚔️ 1v1 Duels:** Play a 12s Blitz, pick a **Roast Sticker**, send \`?duel=...\` to a friend & track your **Win/Loss Rivalry**!\n` +
+      `• **🔗 Referrals:** Share \`?ref=YOURNAME\` to earn **+500 XP** per friend & unlock Campus Tiers!`,
+  },
+  {
     id: 'daily_loot',
     keywords: ['loot', 'loot box', 'chest', 'hat', 'hats', 'shades', 'crown', 'halo', 'shield', 'streak shield', '2x boost', 'arcade boost'],
     samples: [
