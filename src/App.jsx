@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowRightLeft,
   PhoneCall,
   Plus,
   Receipt,
@@ -179,7 +178,6 @@ import {
 const CUSTOM_UNITS_STORAGE_KEY = 'worthit_custom_units_v1';
 const CUSTOM_IMPULSES_STORAGE_KEY = 'worthit_custom_impulses_v1';
 const TOTAL_SAVED_STORAGE_KEY = 'worthit_total_saved_v1';
-const SERIAL_MODE_STORAGE_KEY = 'worthit_serial_mode_v1';
 
 const RARE_BADGES = [
   '⚡ Certified Impulse Goblin',
@@ -341,14 +339,8 @@ export default function App() {
   const [showFakeUpdate, setShowFakeUpdate] = useState(false);
   const [updateCompleteToast, setUpdateCompleteToast] = useState(false);
 
-  // Phase 13: Indian Daily Soap Serial Mode
-  const [serialMode, setSerialMode] = useState(() => {
-    try {
-      return localStorage.getItem(SERIAL_MODE_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  // Phase 13: Indian Daily Soap Serial Mode (always OFF by default on load; user toggles in Fun Tools)
+  const [serialMode, setSerialMode] = useState(false);
   const [activeDrama, setActiveDrama] = useState(null);
   const prevPriceTierRef = useRef(0);
 
@@ -490,14 +482,6 @@ export default function App() {
     const t = setTimeout(() => setUpdateCompleteToast(false), 4500);
     return () => clearTimeout(t);
   }, [updateCompleteToast]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SERIAL_MODE_STORAGE_KEY, serialMode ? 'true' : 'false');
-    } catch {
-      // Ignore
-    }
-  }, [serialMode]);
 
   useEffect(() => {
     return () => {
@@ -1528,31 +1512,6 @@ export default function App() {
               )}
             </motion.button>
 
-            {/* Currency Toggle Pill */}
-            <motion.button
-              type="button"
-              onClick={handleCurrencyToggle}
-              whileHover={{ y: -2, boxShadow: '5px 5px 0px #18181B' }}
-              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white border-2 border-[#18181B] shadow-brutal-sm font-bold text-xs sm:text-sm cursor-pointer"
-            >
-              <span
-                className={`px-2 py-0.5 rounded-full transition-colors ${
-                  currency === 'INR' ? 'bg-[#18181B] text-white' : 'text-zinc-500'
-                }`}
-              >
-                ₹ INR
-              </span>
-              <ArrowRightLeft className="w-3.5 h-3.5 text-zinc-500" />
-              <span
-                className={`px-2 py-0.5 rounded-full transition-colors ${
-                  currency === 'USD' ? 'bg-[#18181B] text-white' : 'text-zinc-500'
-                }`}
-              >
-                $ USD
-              </span>
-            </motion.button>
-
             {/* Compact IST Clock Pill (Mobile only — Desktop uses Analog Clock above) */}
             <div className="md:hidden">
               <IstClockBadge
@@ -2316,6 +2275,7 @@ export default function App() {
             count={pitTarget.count}
             accent={activeMode.accent}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             onSaveMoney={(amt) => {
               handleGrantXp(100, 'play_arcade');
@@ -2348,6 +2308,7 @@ export default function App() {
           <CustomUnitModal
             key="custom-unit-modal"
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onAdd={handleAddCustomUnit}
@@ -2361,6 +2322,7 @@ export default function App() {
           <CustomImpulseModal
             key="custom-impulse-modal"
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onAdd={handleAddCustomImpulse}
@@ -2399,6 +2361,7 @@ export default function App() {
             streakState={streakState}
             totalSavedInr={totalSavedInr}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             userLocation={userLocation}
             onUserChange={setCurrentUser}
@@ -2438,6 +2401,7 @@ export default function App() {
             key="friend-roulette-modal"
             initialPrice={displayedNumericPrice}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onClose={() => setShowRouletteModal(false)}
@@ -2466,6 +2430,7 @@ export default function App() {
           <BrokeDateModal
             key="broke-date-modal"
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onClose={() => setShowBrokeDateModal(false)}
@@ -2480,6 +2445,7 @@ export default function App() {
             itemName={itemName}
             priceInInr={priceInInr}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onClose={() => setShowDeliveryTrapModal(false)}
@@ -2550,6 +2516,7 @@ export default function App() {
             key="hostel-squad-modal"
             priceInInr={priceInInr}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             currentUser={currentUser}
@@ -2564,6 +2531,7 @@ export default function App() {
           <RegretWrappedModal
             key="regret-wrapped-modal"
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onClose={() => setShowWrappedModal(false)}
@@ -2609,6 +2577,7 @@ export default function App() {
             itemName={itemName}
             priceInInr={priceInInr}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onSaveMoney={handleSaveMoney}
@@ -2625,6 +2594,7 @@ export default function App() {
             itemName={itemName}
             priceInInr={priceInInr}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onSaveMoney={handleSaveMoney}
@@ -2641,6 +2611,7 @@ export default function App() {
             itemName={itemName}
             priceInInr={priceInInr}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             currentUser={currentUser}
@@ -2680,6 +2651,7 @@ export default function App() {
             revealType={pendingReveal.type}
             winningPick={pendingReveal.pick}
             currency={currency}
+            onCurrencyToggle={handleCurrencyToggle}
             inrPerUsd={INR_PER_USD}
             accent={activeMode.accent}
             onFinish={handleFinishReveal}
