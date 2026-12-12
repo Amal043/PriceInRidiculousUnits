@@ -2,6 +2,18 @@ import bcrypt from 'bcryptjs';
 import { classifyServerError, getDb, parseRequestBody } from '../_db.js';
 import { signToken } from '../_auth.js';
 
+function sanitizeProfilePic(pic) {
+  if (typeof pic !== 'string') return null;
+  const trimmed = pic.trim();
+  if (
+    trimmed.length > 45000 ||
+    !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)
+  ) {
+    return null;
+  }
+  return trimmed;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -9,7 +21,7 @@ export default async function handler(req, res) {
 
   try {
     const body = await parseRequestBody(req);
-    const { username, password, avatar, referredBy } = body;
+    const { username, password, avatar, profilePic, bio, referredBy } = body;
     const cleanName = typeof username === 'string' ? username.trim() : '';
 
     if (cleanName.length < 2 || cleanName.length > 24) {
@@ -35,6 +47,8 @@ export default async function handler(req, res) {
       username: cleanName,
       usernameLower,
       avatar: typeof avatar === 'string' && avatar.trim() ? avatar.trim().slice(0, 8) : '😎',
+      profilePic: sanitizeProfilePic(profilePic),
+      bio: typeof bio === 'string' ? bio.trim().slice(0, 120) : '',
       passwordHash,
       totalXp: 0,
       level: 1,
@@ -67,8 +81,14 @@ export default async function handler(req, res) {
       id: userDoc.id,
       username: userDoc.username,
       avatar: userDoc.avatar,
+      profilePic: userDoc.profilePic,
+      bio: userDoc.bio,
     };
-    const token = signToken(sessionUser);
+    const token = signToken({
+      id: userDoc.id,
+      username: userDoc.username,
+      avatar: userDoc.avatar,
+    });
 
     return res.status(201).json({ user: sessionUser, token });
   } catch (err) {

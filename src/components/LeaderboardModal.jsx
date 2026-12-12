@@ -1,38 +1,74 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { LogOut, Trophy, UserPlus, LogIn, X } from 'lucide-react';
+import { toPng } from 'html-to-image';
+import {
+  Camera,
+  Download,
+  LogIn,
+  LogOut,
+  Pencil,
+  Share2,
+  Trash2,
+  Trophy,
+  User,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { getTodayBossMutation } from '../utils/dailyMutation';
 import {
   fetchDailyLeaderboard,
   fetchLeaderboard,
   loginUser,
   logoutUser,
+  processProfileImageFile,
   registerUser,
   submitScore,
+  updateUserProfile,
 } from '../utils/leaderboard';
-import { playPop, playSwitch, playVictory } from '../utils/sound';
+import { playCoin, playPop, playPrint, playSwitch, playVictory } from '../utils/sound';
+import { ACHIEVEMENT_BADGES } from '../utils/streak';
+import { computeLevelFromTotalXp, getHighestMilestone } from '../utils/xpSystem';
 
 const AVATAR_CHOICES = ['😎', '⚡', '🥟', '☕', '💪', '🩴', '🤡', '🦊', '🚀', '💸'];
 
 export function LeaderboardModal({
   accent,
   currentUser,
-  pendingScore, // { timeSeconds, badge } or null
+  pendingScore, // { timeSeconds, badge, mutationId, mutationDate } or null
+  xpProfile,
+  streakState,
+  totalSavedInr = 0,
+  currency = 'INR',
+  inrPerUsd = 84,
+  userLocation,
   onUserChange,
   onClearPendingScore,
   onClose,
 }) {
   const todayMutation = getTodayBossMutation();
+  const [mainTab, setMainTab] = useState(pendingScore ? 'leaderboard' : 'profile'); // 'profile' | 'leaderboard'
   const [boardTab, setBoardTab] = useState('all'); // 'all' | 'daily'
   const [authTab, setAuthTab] = useState('register'); // 'register' | 'login'
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [avatar, setAvatar] = useState('😎');
+  const [profilePic, setProfilePic] = useState(null);
+  const [bio, setBio] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [board, setBoard] = useState([]);
   const [dailyBoard, setDailyBoard] = useState([]);
   const [isLoadingBoard, setIsLoadingBoard] = useState(true);
+
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [editBio, setEditBio] = useState(currentUser?.bio || '');
+  const [editAvatar, setEditAvatar] = useState(currentUser?.avatar || '😎');
+  const [editPic, setEditPic] = useState(currentUser?.profilePic || null);
+  const [downloadingPng, setDownloadingPng] = useState(false);
+
+  const profileCardRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const editFileInputRef = useRef(null);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -42,7 +78,6 @@ export function LeaderboardModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  // Load leaderboard & submit pending score if already logged in
   useEffect(() => {
     let active = true;
     async function load() {
@@ -80,7 +115,22 @@ export function LeaderboardModal({
     return () => {
       active = false;
     };
-  }, [currentUser, pendingScore, onClearPendingScore]);
+  }, [currentUser, pendingScore, onClearPendingScore, todayMutation.dateKey, todayMutation.id]);
+
+  const handleImageUpload = async (e, isEdit = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    try {
+      const dataUrl = await processProfileImageFile(file);
+      playPop();
+      if (isEdit) setEditPic(dataUrl);
+      else setProfilePic(dataUrl);
+    } catch (err) {
+      setError(err.message || 'Could not process image.');
+    }
+    e.target.value = '';
+  };
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
@@ -97,7 +147,14 @@ export function LeaderboardModal({
 
     const res =
       authTab === 'register'
-        ? await registerUser({ username, password, avatar, referredBy: pendingRef })
+        ? await registerUser({
+            username,
+            password,
+            avatar,
+            profilePic,
+            bio,
+            referredBy: pendingRef,
+          })
         : await loginUser({ username, password });
 
     if (res.error) {
@@ -108,6 +165,9 @@ export function LeaderboardModal({
 
     playVictory();
     onUserChange(res.user);
+    setEditAvatar(res.user.avatar || '😎');
+    setEditPic(res.user.profilePic || null);
+    setEditBio(res.user.bio || '');
 
     if (pendingScore) {
       const updated = await submitScore(res.user, pendingScore.timeSeconds, pendingScore.badge, {
@@ -118,6 +178,7 @@ export function LeaderboardModal({
       setBoard(updated);
       setDailyBoard(daily);
       onClearPendingScore?.();
+      setMainTab('leaderboard');
     } else {
       const [list, daily] = await Promise.all([
         fetchLeaderboard(),
@@ -125,8 +186,23 @@ export function LeaderboardModal({
       ]);
       setBoard(list);
       setDailyBoard(daily);
+      setMainTab('profile');
     }
     setIsSubmitting(false);
+  };
+
+  const handleSaveProfileEdits = async (e) => {
+    e.preventDefault();
+    playVictory();
+    const res = await updateUserProfile({
+      avatar: editAvatar,
+      profilePic: editPic,
+      bio: editBio.trim().slice(0, 120),
+    });
+    if (res.user) {
+      onUserChange(res.user);
+      setEditingProfile(false);
+    }
   };
 
   const handleLogout = () => {
@@ -135,9 +211,49 @@ export function LeaderboardModal({
     onUserChange(null);
   };
 
-  const userRankIdx = currentUser
-    ? board.findIndex((r) => r.id === currentUser.id || r.username === currentUser.username)
-    : -1;
+  const formatMoney = (inr) => {
+    if (currency === 'USD') {
+      return `$${Math.round(inr / inrPerUsd).toLocaleString('en-IN')}`;
+    }
+    return `₹${Math.round(inr).toLocaleString('en-IN')}`;
+  };
+
+  const levelInfo = computeLevelFromTotalXp(xpProfile?.totalXp || 0);
+  const milestone = getHighestMilestone(levelInfo.level);
+
+  const handleDownloadProfilePng = async () => {
+    if (!profileCardRef.current || downloadingPng) return;
+    setDownloadingPng(true);
+    playPrint();
+    try {
+      const dataUrl = await toPng(profileCardRef.current, {
+        pixelRatio: 2,
+        backgroundColor: '#FAFAFA',
+      });
+      const link = document.createElement('a');
+      link.download = `worthit-profile-${(currentUser?.username || 'saver').toLowerCase()}.png`;
+      link.href = dataUrl;
+      link.click();
+      playCoin();
+    } catch {
+      // Ignore
+    }
+    setDownloadingPng(false);
+  };
+
+  const handleShareProfileWhatsApp = () => {
+    if (!currentUser) return;
+    playPop();
+    const shareUrl = `${window.location.origin}/?ref=${encodeURIComponent(currentUser.username)}`;
+    const msg =
+      `🪪 *My WorthIt? Saver Profile*\n` +
+      `${currentUser.avatar} *${currentUser.username}* — Lv.${levelInfo.level} (${milestone.title})\n` +
+      `🔥 Streak: ${streakState?.streakDays || 0} Days\n` +
+      `🛡️ Total Saved: ${formatMoney(totalSavedInr)}\n` +
+      `⚔️ Duels: ${xpProfile?.duelWins || 0}W – ${xpProfile?.duelLosses || 0}L\n\n` +
+      `Check your impulse willpower here:\n${shareUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <motion.div
@@ -153,7 +269,7 @@ export function LeaderboardModal({
         exit={{ scale: 0.92, y: 20, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 360, damping: 26 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#FAFAFA] border-2 border-[#18181B] rounded-3xl shadow-brutal-lg overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="w-full max-w-xl bg-[#FAFAFA] border-2 border-[#18181B] rounded-3xl shadow-brutal-lg overflow-hidden my-auto max-h-[94vh] flex flex-col"
       >
         {/* Header */}
         <div
@@ -161,9 +277,9 @@ export function LeaderboardModal({
           className="px-5 py-3.5 border-b-2 border-[#18181B] flex items-center justify-between gap-2 shrink-0"
         >
           <div className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 stroke-[2.5] text-[#18181B]" />
+            <User className="w-5 h-5 stroke-[2.5] text-[#18181B]" />
             <h3 className="text-base sm:text-lg font-extrabold text-[#18181B]">
-              {currentUser ? 'Speedrun Leaderboard' : 'Join the Speedrun Board'}
+              {currentUser ? `${currentUser.username}'s Profile` : 'Create WorthIt? Profile'}
             </h3>
           </div>
           <div className="flex items-center gap-2">
@@ -172,45 +288,76 @@ export function LeaderboardModal({
                 type="button"
                 onClick={handleLogout}
                 title="Log out"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold hover:bg-rose-50"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold hover:bg-rose-50 cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Log Out</span>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Logout</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close leaderboard"
-              className="w-8 h-8 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center hover:bg-zinc-100"
+              aria-label="Close Profile Modal"
+              className="w-8 h-8 rounded-xl bg-white border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center hover:bg-zinc-100 cursor-pointer"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
             </button>
           </div>
         </div>
 
-        {/* Body */}
-        <div className="p-4 sm:p-5 overflow-y-auto">
+        {/* Logged-in 2-Tab Navigation: My Profile | Leaderboard */}
+        {currentUser && (
+          <div className="px-4 pt-3 pb-2 border-b-2 border-[#18181B] bg-white flex gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                playSwitch();
+                setMainTab('profile');
+              }}
+              style={mainTab === 'profile' ? { backgroundColor: accent } : undefined}
+              className={`flex-1 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                mainTab === 'profile'
+                  ? 'border-[#18181B] shadow-brutal-sm text-[#18181B]'
+                  : 'border-transparent text-zinc-600 hover:bg-zinc-100'
+              }`}
+            >
+              <User className="w-4 h-4" />
+              <span>My Profile</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playSwitch();
+                setMainTab('leaderboard');
+              }}
+              style={mainTab === 'leaderboard' ? { backgroundColor: accent } : undefined}
+              className={`flex-1 py-1.5 rounded-xl text-xs sm:text-sm font-black border-2 inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                mainTab === 'leaderboard'
+                  ? 'border-[#18181B] shadow-brutal-sm text-[#18181B]'
+                  : 'border-transparent text-zinc-600 hover:bg-zinc-100'
+              }`}
+            >
+              <Trophy className="w-4 h-4" />
+              <span>Leaderboard</span>
+            </button>
+          </div>
+        )}
+
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
           {!currentUser ? (
-            /* Login / Register Gate */
+            /* Auth Gate (Register with Custom Profile Pic & Avatar, or Login) */
             <div className="space-y-4">
               {pendingScore && (
                 <div
                   style={{ backgroundColor: accent }}
-                  className="rounded-2xl border-2 border-[#18181B] p-3.5 text-center shadow-brutal-sm"
+                  className="rounded-2xl border-2 border-[#18181B] shadow-brutal-sm p-3 text-center font-extrabold text-sm"
                 >
-                  <div className="text-xs font-extrabold uppercase tracking-wider">
-                    Your Run Ready to Submit
-                  </div>
-                  <div className="text-2xl font-black mt-0.5">
-                    ⏱️ {pendingScore.timeSeconds.toFixed(2)}s
-                  </div>
-                  <div className="text-xs font-bold mt-0.5">{pendingScore.badge}</div>
+                  🏆 You clocked <span className="underline">{pendingScore.timeSeconds.toFixed(2)}s</span>!
+                  Create your Profile to claim your rank.
                 </div>
               )}
 
-              {/* Tabs */}
-              <div className="flex p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm gap-1">
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white border-2 border-[#18181B]">
                 <button
                   type="button"
                   onClick={() => {
@@ -218,12 +365,13 @@ export function LeaderboardModal({
                     setAuthTab('register');
                     setError('');
                   }}
-                  className={`flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
-                    authTab === 'register' ? 'bg-[#18181B] text-white' : 'text-[#18181B]'
+                  style={authTab === 'register' ? { backgroundColor: accent } : undefined}
+                  className={`py-2 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer ${
+                    authTab === 'register' ? 'border-2 border-[#18181B] shadow-brutal-sm' : 'text-zinc-500'
                   }`}
                 >
                   <UserPlus className="w-4 h-4" />
-                  <span>Register</span>
+                  <span>Create Profile</span>
                 </button>
                 <button
                   type="button"
@@ -232,8 +380,9 @@ export function LeaderboardModal({
                     setAuthTab('login');
                     setError('');
                   }}
-                  className={`flex-1 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
-                    authTab === 'login' ? 'bg-[#18181B] text-white' : 'text-[#18181B]'
+                  style={authTab === 'login' ? { backgroundColor: accent } : undefined}
+                  className={`py-2 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer ${
+                    authTab === 'login' ? 'border-2 border-[#18181B] shadow-brutal-sm' : 'text-zinc-500'
                   }`}
                 >
                   <LogIn className="w-4 h-4" />
@@ -241,29 +390,81 @@ export function LeaderboardModal({
                 </button>
               </div>
 
-              <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+              <form onSubmit={handleAuthSubmit} className="space-y-3">
                 {authTab === 'register' && (
-                  <div>
-                    <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1.5">
-                      Pick Avatar
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {AVATAR_CHOICES.map((av) => (
-                        <button
-                          key={av}
-                          type="button"
-                          onClick={() => {
-                            playPop();
-                            setAvatar(av);
-                          }}
-                          style={avatar === av ? { backgroundColor: accent } : undefined}
-                          className={`w-9 h-9 rounded-xl border-2 border-[#18181B] text-lg flex items-center justify-center ${
-                            avatar === av ? 'shadow-brutal-sm -translate-y-0.5' : 'bg-white'
-                          }`}
+                  <div className="rounded-2xl bg-white border-2 border-[#18181B] p-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          style={{ backgroundColor: accent }}
+                          className="w-16 h-16 rounded-2xl border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center overflow-hidden text-3xl shrink-0"
                         >
-                          {av}
-                        </button>
-                      ))}
+                          {profilePic ? (
+                            <img
+                              src={profilePic}
+                              alt="Custom profile"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            avatar
+                          )}
+                        </div>
+                        <div className="space-y-1">
+                          <div className="text-xs font-black text-[#18181B]">
+                            Avatar / Custom Photo
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              onChange={(e) => handleImageUpload(e, false)}
+                              className="hidden"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FAFAFA] hover:bg-amber-50 border-2 border-[#18181B] text-[11px] font-black cursor-pointer"
+                            >
+                              <Camera className="w-3.5 h-3.5" />
+                              <span>{profilePic ? 'Change Photo' : 'Upload Photo'}</span>
+                            </button>
+                            {profilePic && (
+                              <button
+                                type="button"
+                                onClick={() => setProfilePic(null)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-rose-100 border-2 border-[#18181B] text-[11px] font-black text-rose-700 cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
+                        Or Pick Avatar Badge
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {AVATAR_CHOICES.map((em) => (
+                          <button
+                            key={em}
+                            type="button"
+                            onClick={() => {
+                              playPop();
+                              setAvatar(em);
+                            }}
+                            style={avatar === em && !profilePic ? { backgroundColor: accent } : undefined}
+                            className={`w-9 h-9 rounded-xl border-2 border-[#18181B] text-lg flex items-center justify-center cursor-pointer ${
+                              avatar === em && !profilePic ? 'shadow-brutal-sm scale-105' : 'bg-[#FAFAFA]'
+                            }`}
+                          >
+                            {em}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -274,6 +475,7 @@ export function LeaderboardModal({
                   </label>
                   <input
                     type="text"
+                    maxLength={24}
                     value={username}
                     onChange={(e) => {
                       setUsername(e.target.value);
@@ -300,6 +502,22 @@ export function LeaderboardModal({
                   />
                 </div>
 
+                {authTab === 'register' && (
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
+                      Profile Bio / Motto (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder="e.g. Saving for Goa trip, resisting 24/7"
+                      className="w-full px-3.5 py-2 rounded-xl border-2 border-[#18181B] bg-white font-bold text-xs focus:outline-none"
+                    />
+                  </div>
+                )}
+
                 {error && (
                   <p className="text-xs font-extrabold text-rose-600 bg-rose-50 border-2 border-rose-500 rounded-xl px-3 py-2">
                     {error}
@@ -312,20 +530,255 @@ export function LeaderboardModal({
                   whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
                   whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
                   style={{ backgroundColor: accent }}
-                  className="w-full py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-sm text-[#18181B] disabled:opacity-60"
+                  className="w-full py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-sm text-[#18181B] disabled:opacity-60 cursor-pointer"
                 >
                   {isSubmitting
                     ? 'Connecting...'
                     : authTab === 'register'
-                      ? 'Register & Submit Time 🏆'
-                      : 'Login & View Board 🏆'}
+                      ? 'Create My Profile 🚀'
+                      : 'Login to Profile 🔓'}
                 </motion.button>
               </form>
             </div>
+          ) : mainTab === 'profile' ? (
+            /* MY PROFILE TAB (Shareable Card + Edit + PNG Download + WhatsApp Share) */
+            <div className="space-y-4">
+              {/* Shareable Profile Card */}
+              <div
+                ref={profileCardRef}
+                className="rounded-3xl bg-white border-2 border-[#18181B] shadow-brutal p-4 sm:p-5 space-y-4"
+              >
+                {/* Top Identity */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      style={{ backgroundColor: accent }}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center overflow-hidden text-4xl shrink-0"
+                    >
+                      {currentUser.profilePic ? (
+                        <img
+                          src={currentUser.profilePic}
+                          alt={currentUser.username}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        currentUser.avatar || '😎'
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="text-lg sm:text-xl font-black text-[#18181B] truncate">
+                          {currentUser.username}
+                        </h4>
+                        <span
+                          style={{ backgroundColor: accent }}
+                          className="px-2 py-0.5 rounded-full border border-[#18181B] text-[10px] font-black"
+                        >
+                          {milestone.badge} Lv.{levelInfo.level}
+                        </span>
+                      </div>
+                      <div className="text-xs font-extrabold text-zinc-600 mt-0.5">
+                        {milestone.title}
+                        {userLocation?.city ? ` • 📍 ${userLocation.city}` : ''}
+                      </div>
+                      {currentUser.bio && (
+                        <p className="text-xs font-bold text-zinc-700 italic mt-1 break-words">
+                          &ldquo;{currentUser.bio}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* XP Progress Bar */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-black">
+                    <span>⚡ {xpProfile?.totalXp?.toLocaleString('en-IN') || 0} Total XP</span>
+                    <span className="text-zinc-500">
+                      {levelInfo.isMaxLevel
+                        ? 'MAX LV.100'
+                        : `${levelInfo.xpIntoLevel}/${levelInfo.xpForNext} XP to Lv.${levelInfo.level + 1}`}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full rounded-full bg-zinc-100 border-2 border-[#18181B] overflow-hidden">
+                    <div
+                      style={{
+                        width: `${Math.max(5, levelInfo.progressPct)}%`,
+                        backgroundColor: accent,
+                      }}
+                      className="h-full border-r-2 border-[#18181B]"
+                    />
+                  </div>
+                </div>
+
+                {/* Key Stats Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-2.5 text-center">
+                    <div className="text-[10px] font-black text-zinc-500 uppercase">Saved</div>
+                    <div className="text-sm font-black text-emerald-700 mt-0.5">
+                      {formatMoney(totalSavedInr)}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-2.5 text-center">
+                    <div className="text-[10px] font-black text-zinc-500 uppercase">Streak</div>
+                    <div className="text-sm font-black text-[#18181B] mt-0.5">
+                      🔥 {streakState?.streakDays || 0}d
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-2.5 text-center">
+                    <div className="text-[10px] font-black text-zinc-500 uppercase">Duels</div>
+                    <div className="text-sm font-black text-[#18181B] mt-0.5">
+                      ⚔️ {xpProfile?.duelWins || 0}W-{xpProfile?.duelLosses || 0}L
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-2.5 text-center">
+                    <div className="text-[10px] font-black text-zinc-500 uppercase">Resists</div>
+                    <div className="text-sm font-black text-[#18181B] mt-0.5">
+                      🫡 {streakState?.totalResists || 0}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Badges Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t-2 border-dashed border-zinc-200">
+                  <div className="flex flex-wrap gap-1.5">
+                    {ACHIEVEMENT_BADGES.filter((b) => streakState?.badges?.includes(b.id)).map(
+                      (b) => (
+                        <span
+                          key={b.id}
+                          style={{ backgroundColor: accent }}
+                          className="px-2 py-0.5 rounded-full border border-[#18181B] text-[10px] font-black"
+                        >
+                          {b.emoji} {b.title}
+                        </span>
+                      )
+                    )}
+                    {(!streakState?.badges || streakState.badges.length === 0) && (
+                      <span className="text-[11px] font-bold text-zinc-500">
+                        Resist impulses to unlock profile badges!
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] font-black text-zinc-400">WorthIt? ID</span>
+                </div>
+              </div>
+
+              {/* Action Buttons: Download PNG, Share WhatsApp, Edit Profile */}
+              <div className="flex flex-wrap items-center gap-2">
+                <motion.button
+                  type="button"
+                  disabled={downloadingPng}
+                  onClick={handleDownloadProfilePng}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.96 }}
+                  style={{ backgroundColor: accent }}
+                  className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
+                >
+                  <Download className="w-4 h-4 stroke-[2.5]" />
+                  <span>{downloadingPng ? 'Exporting...' : 'Download PNG'}</span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  onClick={handleShareProfileWhatsApp}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-400 border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4 stroke-[2.5]" />
+                  <span>Share WhatsApp</span>
+                </motion.button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setEditAvatar(currentUser.avatar || '😎');
+                    setEditPic(currentUser.profilePic || null);
+                    setEditBio(currentUser.bio || '');
+                    setEditingProfile((v) => !v);
+                  }}
+                  className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl bg-white hover:bg-zinc-100 border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+              </div>
+
+              {/* Edit Profile Form */}
+              {editingProfile && (
+                <form
+                  onSubmit={handleSaveProfileEdits}
+                  className="rounded-2xl bg-white border-2 border-[#18181B] p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={editFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => handleImageUpload(e, true)}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => editFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAFAFA] border-2 border-[#18181B] text-xs font-black cursor-pointer"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>Upload Custom Photo</span>
+                    </button>
+                    {editPic && (
+                      <button
+                        type="button"
+                        onClick={() => setEditPic(null)}
+                        className="px-2.5 py-1.5 rounded-xl bg-rose-100 border-2 border-[#18181B] text-xs font-black text-rose-700 cursor-pointer"
+                      >
+                        Remove Photo
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {AVATAR_CHOICES.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => {
+                          playPop();
+                          setEditAvatar(em);
+                        }}
+                        style={editAvatar === em ? { backgroundColor: accent } : undefined}
+                        className={`w-8 h-8 rounded-lg border-2 border-[#18181B] text-base flex items-center justify-center cursor-pointer ${
+                          editAvatar === em ? 'shadow-brutal-sm' : 'bg-[#FAFAFA]'
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={editBio}
+                    onChange={(e) => setEditBio(e.target.value)}
+                    placeholder="Your anti-impulse motto..."
+                    className="w-full px-3 py-2 rounded-xl border-2 border-[#18181B] bg-[#FAFAFA] text-xs font-bold focus:outline-none"
+                  />
+
+                  <button
+                    type="submit"
+                    style={{ backgroundColor: accent }}
+                    className="w-full py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer"
+                  >
+                    Save Profile Changes ✅
+                  </button>
+                </form>
+              )}
+            </div>
           ) : (
-            /* Leaderboard Table */
+            /* LEADERBOARD TAB */
             <div className="space-y-3">
-              {/* All-Time vs Today's Mutation Tabs */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex p-1 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm gap-1">
                   <button

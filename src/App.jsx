@@ -14,6 +14,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { AnalogIstClock } from './components/AnalogIstClock';
 import { BrokeOMeterLeaderboard } from './components/BrokeOMeterLeaderboard';
 import { CartBuilderStrip } from './components/CartBuilderStrip';
 import { ConversionCard } from './components/ConversionCard';
@@ -1295,26 +1296,31 @@ export default function App() {
 
       <div className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-8 pb-28 sm:pb-24">
         {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 pb-5 sm:pb-6 border-b-2 border-[#18181B]">
-          <div className="flex items-center gap-3 min-w-0">
-            <motion.div
-              animate={{ backgroundColor: activeMode.accent }}
-              transition={{ duration: 0.3 }}
-              whileHover={{ rotate: -4, scale: 1.04 }}
-              className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border-2 border-[#18181B] shadow-brutal font-extrabold text-lg sm:text-2xl tracking-tight flex items-center gap-1.5 shrink-0"
-            >
-              <motion.span
-                animate={{ rotate: [0, 14, -14, 0] }}
-                transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="inline-flex"
+        <header className="flex flex-col gap-3 pb-5 sm:pb-6 border-b-2 border-[#18181B]">
+          <div className="flex items-center justify-between gap-3 w-full">
+            <div className="flex items-center gap-3 min-w-0">
+              <motion.div
+                animate={{ backgroundColor: activeMode.accent }}
+                transition={{ duration: 0.3 }}
+                whileHover={{ rotate: -4, scale: 1.04 }}
+                className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border-2 border-[#18181B] shadow-brutal font-extrabold text-lg sm:text-2xl tracking-tight flex items-center gap-1.5 shrink-0"
               >
-                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
-              </motion.span>
-              <span>WorthIt?</span>
-            </motion.div>
-            <p className="text-xs sm:text-sm font-bold text-zinc-600 leading-tight hidden sm:block">
-              Making you regret your cart since today
-            </p>
+                <motion.span
+                  animate={{ rotate: [0, 14, -14, 0] }}
+                  transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+                  className="inline-flex"
+                >
+                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+                </motion.span>
+                <span>WorthIt?</span>
+              </motion.div>
+              <p className="text-xs sm:text-sm font-bold text-zinc-600 leading-tight hidden sm:block">
+                Making you regret your cart since today
+              </p>
+            </div>
+
+            {/* Real-Life 3-Hand Blinking-Eyes Analog IST Clock (Desktop Top-Right Space) */}
+            <AnalogIstClock istSnapshot={istSnapshot} accent={activeMode.accent} />
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap max-w-full">
@@ -1438,14 +1444,24 @@ export default function App() {
             >
               {currentUser ? (
                 <>
-                  <span>{currentUser.avatar}</span>
+                  {currentUser.profilePic ? (
+                    <img
+                      src={currentUser.profilePic}
+                      alt={currentUser.username}
+                      className="w-5 h-5 rounded-full object-cover border border-[#18181B]"
+                    />
+                  ) : (
+                    <span>{currentUser.avatar}</span>
+                  )}
                   <span className="max-w-[90px] truncate">{currentUser.username}</span>
-                  <Trophy className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/80 border border-[#18181B] font-black">
+                    Profile
+                  </span>
                 </>
               ) : (
                 <>
-                  <Trophy className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Leaderboard</span>
+                  <span>👤</span>
+                  <span>Profile</span>
                 </>
               )}
             </motion.button>
@@ -1503,11 +1519,13 @@ export default function App() {
               </span>
             </motion.button>
 
-            {/* Animated Live IST Clock (Top Right) */}
-            <IstClockBadge
-              istSnapshot={istSnapshot}
-              accent={activeMode.accent}
-            />
+            {/* Compact IST Clock Pill (Mobile only — Desktop uses Analog Clock above) */}
+            <div className="md:hidden">
+              <IstClockBadge
+                istSnapshot={istSnapshot}
+                accent={activeMode.accent}
+              />
+            </div>
 
             {/* Top-Right Fun Tools & Chaos Menu (3-dots on mobile, dropdown on desktop) */}
             <FunToolsMenu
@@ -2234,6 +2252,12 @@ export default function App() {
             accent={activeMode.accent}
             currentUser={currentUser}
             pendingScore={pendingScore}
+            xpProfile={xpProfile}
+            streakState={streakState}
+            totalSavedInr={totalSavedInr}
+            currency={currency}
+            inrPerUsd={INR_PER_USD}
+            userLocation={userLocation}
             onUserChange={setCurrentUser}
             onClearPendingScore={() => setPendingScore(null)}
             onClose={() => setShowLeaderboardModal(false)}

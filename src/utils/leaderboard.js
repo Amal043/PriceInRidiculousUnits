@@ -63,7 +63,88 @@ export async function fetchLeaderboard() {
   return getLocalLeaderboard();
 }
 
-export async function registerUser({ username, password, avatar, referredBy = null }) {
+export function processProfileImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || typeof file !== 'object') {
+      reject(new Error('No file selected.'));
+      return;
+    }
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      reject(new Error('Only PNG, JPG, or WebP images are allowed.'));
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      reject(new Error('Image must be under 2 MB.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file.'));
+      img.onload = () => {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        resolve(dataUrl);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function updateUserProfile({ avatar, profilePic, bio }) {
+  const current = getCurrentUser();
+  if (!current) return { error: 'Not logged in.' };
+  const updatedSession = {
+    ...current,
+    ...(avatar !== undefined ? { avatar } : {}),
+    ...(profilePic !== undefined ? { profilePic } : {}),
+    ...(bio !== undefined ? { bio } : {}),
+  };
+  writeJson(SESSION_KEY, updatedSession);
+
+  const token = getAuthToken();
+  if (token) {
+    try {
+      await fetch('/api/arena', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: 'update_profile',
+          avatar: updatedSession.avatar,
+          profilePic: updatedSession.profilePic,
+          bio: updatedSession.bio,
+        }),
+      });
+    } catch {
+      // Ignore network error
+    }
+  }
+  return { user: updatedSession };
+}
+
+export async function registerUser({
+  username,
+  password,
+  avatar,
+  profilePic = null,
+  bio = '',
+  referredBy = null,
+}) {
   const cleanName = username.trim();
   if (!cleanName || cleanName.length < 2) {
     return { error: 'Username must be at least 2 characters.' };
@@ -76,7 +157,14 @@ export async function registerUser({ username, password, avatar, referredBy = nu
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: cleanName, password, avatar, referredBy }),
+      body: JSON.stringify({
+        username: cleanName,
+        password,
+        avatar,
+        profilePic,
+        bio,
+        referredBy,
+      }),
     });
 
     if (res.status !== 404) {
@@ -101,10 +189,18 @@ export async function registerUser({ username, password, avatar, referredBy = nu
     username: cleanName,
     password,
     avatar: avatar || '😎',
+    profilePic: profilePic || null,
+    bio: bio || '',
   };
 
   writeJson(USERS_KEY, [...users, newUser]);
-  const session = { id: newUser.id, username: newUser.username, avatar: newUser.avatar };
+  const session = {
+    id: newUser.id,
+    username: newUser.username,
+    avatar: newUser.avatar,
+    profilePic: newUser.profilePic,
+    bio: newUser.bio,
+  };
   writeJson(SESSION_KEY, session);
   return { user: session };
 }

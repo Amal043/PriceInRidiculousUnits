@@ -269,6 +269,31 @@ export default async function handler(req, res) {
         return res.status(200).json({ duel: updated || existing });
       }
 
+      if (body.action === 'update_profile') {
+        const authUser = verifyAuthHeader(req);
+        if (!authUser) {
+          return res.status(401).json({ error: 'Unauthorized.' });
+        }
+        const updates = { updatedAt: new Date() };
+        if (typeof body.avatar === 'string' && body.avatar.trim()) {
+          updates.avatar = body.avatar.trim().slice(0, 8);
+        }
+        if (typeof body.bio === 'string') {
+          updates.bio = body.bio.trim().slice(0, 120);
+        }
+        if (body.profilePic === null) {
+          updates.profilePic = null;
+        } else if (
+          typeof body.profilePic === 'string' &&
+          body.profilePic.trim().length <= 45000 &&
+          /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.profilePic.trim())
+        ) {
+          updates.profilePic = body.profilePic.trim();
+        }
+        await db.collection('users').updateOne({ id: authUser.id }, { $set: updates });
+        return res.status(200).json({ ok: true });
+      }
+
       return res.status(400).json({ error: 'Unsupported PATCH action.' });
     }
 

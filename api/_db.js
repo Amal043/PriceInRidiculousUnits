@@ -64,7 +64,7 @@ function stripUnsafeKeys(obj) {
 export async function parseRequestBody(req) {
   if (req.body && typeof req.body === 'object') return stripUnsafeKeys(req.body);
   if (typeof req.body === 'string') {
-    if (req.body.length > 16384) return {};
+    if (req.body.length > 65536) return {};
     try {
       return stripUnsafeKeys(JSON.parse(req.body));
     } catch {
@@ -78,7 +78,7 @@ export async function parseRequestBody(req) {
     req.on('data', (chunk) => {
       if (aborted) return;
       size += chunk.length;
-      if (size > 16384) {
+      if (size > 65536) {
         aborted = true;
         resolve({});
         return;

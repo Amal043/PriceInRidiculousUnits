@@ -33,8 +33,14 @@ export default async function handler(req, res) {
       id: found.id,
       username: found.username,
       avatar: found.avatar,
+      profilePic: found.profilePic || null,
+      bio: found.bio || '',
     };
-    const token = signToken(sessionUser);
+    const token = signToken({
+      id: found.id,
+      username: found.username,
+      avatar: found.avatar,
+    });
 
     return res.status(200).json({ user: sessionUser, token });
   } catch (err) {

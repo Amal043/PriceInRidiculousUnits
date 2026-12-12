@@ -34,7 +34,7 @@ const INTENTS = [
       `1. **Enter Your Impulse:** Type an item & price, click a **Quick-Fill Chip**, paste an **Amazon/Flipkart/Myntra link**, or stack items in **🛒 Harmless Cart**.\n` +
       `2. **Set Goals & Daily Habits:** Set a **🎯 Dream Goal**, answer today's **🗓️ Daily Dilemma**, and claim your **🔥 730-Day Treasure Map** streak in the header!\n` +
       `3. **Check Your Damage:** Switch between 5 modes (**College, Gym, Parent, Bengaluru, Mumbai**) and inspect the **Multi-Factor Guilt Meter**, **🫘 Kidney Rate**, **⏳ Life Hours**, and **🕰️ 1995 Inflation**.\n` +
-      `4. **Play & Resist:** Slash emojis in **Play & Save 🎮**, duel in **Battle ⚔️** (including **Custom A vs. B**!), take a **Reality Check 📞**, or spin any of the **15 Fun Tools**.\n` +
+      `4. **Play & Resist:** Slash emojis in **Play & Save 🎮**, duel in **Battle ⚔️** (including **Custom A vs. B**!), take a **Reality Check 📞**, or open the top-right **16 Fun Tools**.\n` +
       `5. **Beat the Boss & Rank Up:** Catch the **10-Stage Surprise Me 🎲** Boss with today's **⚡ Daily Mutation** to claim **👑 Daily Champ** on the Leaderboard!`,
   },
   {
@@ -219,7 +219,7 @@ const INTENTS = [
     ],
     reply: () =>
       `🎮 **"Cancel the Impulse!" Arcade Mini-Game:**\n\n` +
-      `Click **Play & Save 🎮** on any card! Swipe/tap flying unit emojis for 15s to build a **x5 Combo** (avoid **💣 EMI Bombs** & **💳 Credit Card Traps**). Tip: Crack **🎁 Loot** for a **2× Arcade Boost**!`,
+      `Click **Play & Save 🎮** on any card! Swipe/tap flying unit emojis for 15s to build a **x5 Combo** (avoid **💣 EMI Bombs** & **💳 Credit Card Traps**). Score in the final 3 seconds for a **1.5× Clutch Save** bonus!`,
   },
   {
     id: 'battle_mode',
@@ -398,7 +398,7 @@ const INTENTS = [
       'who are you',
     ],
     reply: () =>
-      `Hey there! 👋 I'm **WorthIt AI**, your sarcastic financial wingman. Ask me **"How to play?"**, **"What is 24 h?"**, **"Daily Loot"**, **"Daily Mutation"**, or **"Roast my cart!"**`,
+      `Hey there! 👋 I'm **WorthIt AI**, your sarcastic financial wingman. Ask me **"How to play?"**, **"What is 24 h?"**, **"730-Day Map"**, **"Daily Mutation"**, or **"Roast my cart!"**`,
   },
   {
     id: 'thanks_bye',
@@ -409,7 +409,7 @@ const INTENTS = [
       'bye goodbye see ya',
     ],
     reply: () =>
-      `Anytime! 😎 Remember: every rupee you resist is another plate of momos saved. Crack your **🎁 Loot** chest and check **Battle ⚔️** whenever you need backup!`,
+      `Anytime! 😎 Remember: every rupee you resist is another plate of momos saved. Check your **🔥 730-Day Map** and **Battle ⚔️** whenever you need backup!`,
   },
 ];
 
@@ -473,7 +473,7 @@ function computeKeywordBoost(lower, compactLower, keywords = []) {
 export function getChatbotReply(userMessage, context) {
   const clean = String(userMessage || '').trim();
   if (!clean) {
-    return 'Type a question—like **"How to play?"**, **"What is 24 h?"**, **"Daily Loot"**, or **"Roast my cart!"**';
+    return 'Type a question—like **"How to play?"**, **"What is 24 h?"**, **"730-Day Map"**, or **"Roast my cart!"**';
   }
 
   const lower = clean.toLowerCase();
@@ -499,8 +499,8 @@ export function getChatbotReply(userMessage, context) {
   }
 
   if (lower.includes('?')) {
-    return `Good question! 🤔 Ask me about any feature by name—like **"24 h"**, **"Daily Loot"**, **"Daily Mutation"**, **"Dream Goal"**, **"Guilt Meter"**, **"Lie Detector"**, or **"How to play?"**!`;
+    return `Good question! 🤔 Ask me about any feature by name—like **"24 h"**, **"730-Day Map"**, **"Daily Mutation"**, **"Dream Goal"**, **"Guilt Meter"**, **"Lie Detector"**, or **"How to play?"**!`;
   }
 
-  return `Haha, I hear you! 😄 Ask me about any feature—like **"24 h"**, **"Daily Loot"**, **"How to play?"**, **"Secret Easter Eggs"**, or **"Roast my cart!"**.`;
+  return `Haha, I hear you! 😄 Ask me about any feature—like **"24 h"**, **"730-Day Map"**, **"How to play?"**, **"Secret Easter Eggs"**, or **"Roast my cart!"**.`;
 }
