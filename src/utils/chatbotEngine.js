@@ -32,7 +32,7 @@ const INTENTS = [
     reply: () =>
       `🎮 **How to Play & Explore WorthIt?**\n\n` +
       `1. **Enter Your Impulse:** Type an item & price, click a **Quick-Fill Chip**, paste an **Amazon/Flipkart/Myntra link**, or stack items in **🛒 Harmless Cart**.\n` +
-      `2. **Set Goals & Daily Habits:** Set a **🎯 Dream Goal**, answer today's **🗓️ Daily Dilemma**, and crack your **🎁 Loot** chest in the header!\n` +
+      `2. **Set Goals & Daily Habits:** Set a **🎯 Dream Goal**, answer today's **🗓️ Daily Dilemma**, and claim your **🔥 730-Day Treasure Map** streak in the header!\n` +
       `3. **Check Your Damage:** Switch between 5 modes (**College, Gym, Parent, Bengaluru, Mumbai**) and inspect the **Multi-Factor Guilt Meter**, **🫘 Kidney Rate**, **⏳ Life Hours**, and **🕰️ 1995 Inflation**.\n` +
       `4. **Play & Resist:** Slash emojis in **Play & Save 🎮**, duel in **Battle ⚔️** (including **Custom A vs. B**!), take a **Reality Check 📞**, or spin any of the **15 Fun Tools**.\n` +
       `5. **Beat the Boss & Rank Up:** Catch the **10-Stage Surprise Me 🎲** Boss with today's **⚡ Daily Mutation** to claim **👑 Daily Champ** on the Leaderboard!`,
@@ -56,22 +56,17 @@ const INTENTS = [
       `• **🔗 Referrals:** Share \`?ref=YOURNAME\` to earn **+500 XP** per friend & unlock Campus Tiers!`,
   },
   {
-    id: 'daily_loot',
-    keywords: ['loot', 'loot box', 'chest', 'hat', 'hats', 'shades', 'crown', 'halo', 'shield', 'streak shield', '2x boost', 'arcade boost'],
+    id: 'streak_treasure_map',
+    keywords: ['streak', 'treasure map', 'tshirt', 't-shirt', 'pajama', '730', '2 year', '50 days', '100 days', 'check in', 'badges'],
     samples: [
-      'daily mystery loot box',
-      'how to get wallet pet hats',
-      'streak freeze shield',
-      '2x arcade boost',
-      '7 day ladder chest',
+      '730 day login streak treasure map',
+      'day 50 tshirt day 100 pajama',
+      'how does daily login streak work',
     ],
     reply: () =>
-      `🎁 **Daily Mystery Loot Box (7-Day Ladder):**\n\n` +
-      `• Click **🎁 Loot** in the top header once every day to crack a Mystery Chest!\n` +
-      `• **Rewards:**\n` +
-      `  1. **🎩 Wallet Pet Hats:** Unlock & equip \`🕶️ Cool Shades\`, \`👑 Saver Crown\`, \`😇 Angel Halo\`, or \`🎓 Hostel Legend\` on your Wallet Pet!\n` +
-      `  2. **⚡ 2× Arcade Boost:** Doubles your next **Play & Save 🎮** Arcade round payout.\n` +
-      `  3. **🛡️ Streak Shield:** Automatically saves your 7-day ladder if you miss a day!`,
+      `🗺️ **730-Day (2-Year) Login Treasure Map (Click \`🔥 Xd\` in Header):**\n\n` +
+      `• Check in once every day (synced to **IST 12 AM**) to light up the winding treasure map!\n` +
+      `• **Milestones:** Day 5 (**+500 XP**), Day 15 (**+1,200 XP + Shield**), Day 30 (**Cap + 2,500 XP**), **Day 50 (👕 Official WorthIt? T-Shirt + 4,000 XP)**, **Day 100 (🩳 Cozy Pajama Set + 7,500 XP)**, Day 180 (Hoodie), Day 365 (1-Year Kit), Day 500 (Backpack), and **Day 730 (👑 2-Year Mythic Vault + 75,000 XP)**!`,
   },
   {
     id: 'dream_goal_cart_dilemma',
@@ -155,18 +150,16 @@ const INTENTS = [
       `Open **🆚 Group Poll** in Fun Tools to generate a live MongoDB poll link (\`?poll=...\`). Drop it in WhatsApp so friends can vote **Buy It 🛍️** vs **Save Your Money 🫡** in real time!`,
   },
   {
-    id: 'two_am_ticker',
-    keywords: ['2am', '2 am', 'danger zone', 'economy ticker', 'late night', 'ticker'],
+    id: 'ticker',
+    keywords: ['economy ticker', 'ticker', 'worthit exchange'],
     samples: [
-      '2 am danger zone',
-      'late night guilt multiplier',
       'personal economy ticker',
       'green red stock ticker',
+      'worthit exchange',
     ],
     reply: () =>
-      `🌙 **2 AM Danger Zone & 📉 Personal Economy Ticker:**\n\n` +
-      `• **2 AM Danger Zone:** Auto-activates between **11 PM and 4 AM** (or toggle **🌙 2 AM Mode** in the header) adding **+12 Guilt pts**!\n` +
-      `• **Economy Ticker:** The scrolling stock strip below the header tracks your live Cart Index, Net Worth Saved, and Streak!`,
+      `📉 **Personal Economy Ticker:**\n\n` +
+      `The scrolling stock strip at the top tracks your live **Cart Index**, **Net Worth Saved**, **IST Time**, **🔥 2× XP Happy Hour (8–10 PM IST)**, and real player **Level-Up Announcements**!`,
   },
   {
     id: 'surprise_boss',
@@ -281,7 +274,7 @@ const INTENTS = [
     ],
     reply: () =>
       `📊 **Multi-Factor Guilt Meter & Reality Strips:**\n\n` +
-      `• **🔥 Impulse Guilt Meter:** Calculates a real 0–100% score using **Price Base**, **% of Your Monthly Income** (if set in Life Hours), **Item Category** (Essential vs. High-Impulse), and **🌙 2 AM Tax**—plus **😇 Angel / 😈 Devil** advice & **🤖 Need-It CAPTCHA**!\n` +
+      `• **🔥 Impulse Guilt Meter:** Calculates a real 0–100% score using **Price Base**, **% of Your Monthly Income** (if set in Life Hours), and **Item Category** (Essential vs. High-Impulse)—plus **😇 Angel / 😈 Devil** advice & **🤖 Need-It CAPTCHA**!\n` +
       `• **🔗 Link Paster:** Paste Amazon/Flipkart/Myntra/Blinkit URLs into the item box.\n` +
       `• **⏳ Life Hours, 🫘 Kidney Rate & 🕰️ 1995 Time-Travel:** Live cost breakdowns on the home page.`,
   },
@@ -342,7 +335,7 @@ const INTENTS = [
     ],
     reply: () =>
       `👛 **Wallet Pet & 📞 Reality Check:**\n\n` +
-      `• **Wallet Pet:** Bottom-left buddy with cursor-tracking eyes, mood reactions, and unlockable hats from **🎁 Loot**!\n` +
+      `• **Wallet Pet:** Bottom-left buddy with cursor-tracking eyes and mood reactions!\n` +
       `• **Reality Check 📞:** Simulates a live phone call from **Mom 🩴** or **Future You (2035) 👴** roasting your cart.`,
   },
   {

@@ -19,7 +19,6 @@ import { CartBuilderStrip } from './components/CartBuilderStrip';
 import { ConversionCard } from './components/ConversionCard';
 import { CoolingVaultModal, getCoolingVaultItems } from './components/CoolingVaultModal';
 import { DailyDilemmaCard } from './components/DailyDilemmaCard';
-import { DangerZoneBanner } from './components/DangerZoneBanner';
 import { DreamGoalBar } from './components/DreamGoalBar';
 import { EconomyTicker } from './components/EconomyTicker';
 import { GravityMeltdown } from './components/GravityMeltdown';
@@ -56,9 +55,6 @@ const CustomImpulseModal = lazy(() =>
 );
 const CustomUnitModal = lazy(() =>
   import('./components/CustomUnitModal').then((m) => ({ default: m.CustomUnitModal }))
-);
-const DailyLootModal = lazy(() =>
-  import('./components/DailyLootModal').then((m) => ({ default: m.DailyLootModal }))
 );
 const FakeUpdateOverlay = lazy(() =>
   import('./components/FakeUpdateOverlay').then((m) => ({ default: m.FakeUpdateOverlay }))
@@ -114,6 +110,11 @@ const RegretWrappedModal = lazy(() =>
 const ShareReceiptModal = lazy(() =>
   import('./components/ShareReceiptModal').then((m) => ({ default: m.ShareReceiptModal }))
 );
+const StreakTreasureMapModal = lazy(() =>
+  import('./components/StreakTreasureMapModal').then((m) => ({
+    default: m.StreakTreasureMapModal,
+  }))
+);
 const WelcomeGuideModal = lazy(() =>
   import('./components/WelcomeGuideModal').then((m) => ({ default: m.WelcomeGuideModal }))
 );
@@ -125,14 +126,13 @@ import {
   syncXpToServer,
 } from './utils/arenaApi';
 import { getSavedUserLocation, hasSavedUserLocation } from './utils/communityApi';
-import {
-  canClaimTodayLoot,
-  consumeArcadeBoost,
-  loadDailyLootState,
-} from './utils/dailyLoot';
 import { getIstSnapshot } from './utils/istTime';
 import { getCurrentUser } from './utils/leaderboard';
-import { ACHIEVEMENT_BADGES, getStreakState, recordResistAction } from './utils/streak';
+import {
+  canClaimDailyStreak,
+  getStreakState,
+  recordResistAction,
+} from './utils/streak';
 import { extractProductFromUrl } from './utils/urlParser';
 import {
   PENDING_REF_KEY,
@@ -356,9 +356,6 @@ export default function App() {
     }
   });
   const [funToolsTab, setFunToolsTab] = useState('all'); // 'all' | 'games' | 'pranks'
-  const [lootState, setLootState] = useState(() => loadDailyLootState());
-  const [showLootModal, setShowLootModal] = useState(false);
-  const canClaimLoot = canClaimTodayLoot(lootState);
 
   // Arena & XP Hub (Levels 1-100, Quests, Raid, 1v1 Duels, Referrals)
   const [xpProfile, setXpProfile] = useState(() => loadXpProfile());
@@ -369,9 +366,10 @@ export default function App() {
   const [announcements, setAnnouncements] = useState([]);
   const [xpToast, setXpToast] = useState(null);
 
-  // Enhancements: Daily Streak & Badges, Challenge Banner, Link Extractor, Regret Wrapped
+  // Enhancements: Daily 730-Day Streak Treasure Map, Challenge Banner, Link Extractor, Regret Wrapped
   const [streakState, setStreakState] = useState(() => getStreakState());
-  const [showStreakPopover, setShowStreakPopover] = useState(false);
+  const [showStreakMapModal, setShowStreakMapModal] = useState(false);
+  const canClaimStreakToday = canClaimDailyStreak(streakState);
   const [challengeBanner, setChallengeBanner] = useState(initial.challengeBanner);
   const [extractedLinkToast, setExtractedLinkToast] = useState(false);
   const [showWrappedModal, setShowWrappedModal] = useState(false);
@@ -384,9 +382,8 @@ export default function App() {
   const [showPaydayModal, setShowPaydayModal] = useState(false);
   const autoBreakupTriggeredRef = useRef(false);
 
-  // Economy Ticker, Live IST Clock, 2 AM Danger Zone, Live Group Poll
+  // Economy Ticker, Live IST Clock, Live Group Poll
   const [istSnapshot, setIstSnapshot] = useState(() => getIstSnapshot());
-  const [dangerZoneOverride, setDangerZoneOverride] = useState(null); // null = auto IST (11 PM - 4 AM)
   const [showPollModal, setShowPollModal] = useState(Boolean(initial.pollId));
   const [initialPollId, setInitialPollId] = useState(initial.pollId || null);
 
@@ -396,9 +393,6 @@ export default function App() {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const isDangerZoneActive =
-    dangerZoneOverride !== null ? dangerZoneOverride : istSnapshot.isNightDangerWindow;
 
   const [customUnits, setCustomUnits] = useState(() => {
     try {
@@ -637,10 +631,31 @@ export default function App() {
       prevPriceTierRef.current = tier;
       const timer = setTimeout(() => {
         playSerialDrama();
-        const caption =
-          Math.random() < 0.5 ? '⚡ DHOOM TANA NANA ⚡' : '😱 KYA?! ITNA MEHENGA?!';
-        setActiveDrama({ id: Date.now(), caption });
-        setTimeout(() => setActiveDrama(null), 1450);
+        const dramas = [
+          {
+            emoji: '😱⚡',
+            caption: '⚡ DHOOM TANA NANA ⚡',
+            subtext: 'Sasural walon ko kya jawab doge?!',
+          },
+          {
+            emoji: '😭😭',
+            caption: '😱 KYA?! ITNA MEHENGA?!',
+            subtext: 'Hey Bhagwan, yeh kaisa twist aa gaya!',
+          },
+          {
+            emoji: '💔📺',
+            caption: '💔 RISHTEY TOOT JAYENGE!',
+            subtext: 'Bank balance ICU mein admit ho gaya hai!',
+          },
+          {
+            emoji: '🚨🔥',
+            caption: '🚨 KHAZANA KHALI HO RAHA HAI!',
+            subtext: '3× Camera Zoom! Maa ne cart dekh liya!',
+          },
+        ];
+        const pickDrama = dramas[Math.floor(Math.random() * dramas.length)];
+        setActiveDrama({ id: Date.now(), ...pickDrama });
+        setTimeout(() => setActiveDrama(null), 1550);
       }, 400);
       return () => clearTimeout(timer);
     }
@@ -1160,27 +1175,6 @@ export default function App() {
               <span>❓ Guide</span>
             </motion.button>
 
-            {/* Daily Mystery Loot Box Pill */}
-            <motion.button
-              type="button"
-              onClick={() => {
-                playPop();
-                setShowLootModal(true);
-              }}
-              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              style={canClaimLoot ? { backgroundColor: activeMode.accent } : undefined}
-              title="Daily Mystery Loot Box (7-Day Ladder)"
-              className={`relative inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold text-[#18181B] cursor-pointer ${
-                canClaimLoot ? '' : 'bg-white'
-              }`}
-            >
-              <span>🎁 Loot</span>
-              {canClaimLoot && (
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-              )}
-            </motion.button>
-
             {/* Compact Arena & XP Hub Pill (Levels 1-100, Quests, Raid, Duels, Referrals) */}
             {(() => {
               const lvInfo = computeLevelFromTotalXp(xpProfile.totalXp);
@@ -1209,104 +1203,25 @@ export default function App() {
               );
             })()}
 
-            {/* Daily No-Spend Streak & Badges Pill */}
-            <div className="relative">
-              <motion.button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setShowStreakPopover((s) => !s);
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-                title="No-Spend Streak & Achievement Badges"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full bg-white border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold text-[#18181B] cursor-pointer"
-              >
-                <span>🔥 {streakState.streakDays}d</span>
-                {streakState.badges.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-amber-200 border border-[#18181B] text-[10px]">
-                    {streakState.badges.length}/{ACHIEVEMENT_BADGES.length}
-                  </span>
-                )}
-              </motion.button>
-
-              <AnimatePresence>
-                {showStreakPopover && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setShowStreakPopover(false)}
-                    />
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                      className="fixed left-3 right-3 top-20 sm:top-auto sm:left-auto sm:absolute sm:right-0 sm:mt-2 sm:w-72 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-lg p-3.5 z-50 space-y-2"
-                    >
-                      <div className="flex items-center justify-between border-b-2 border-zinc-200 pb-2">
-                        <span className="text-xs font-black uppercase">
-                          🔥 {streakState.streakDays}-Day Streak ({streakState.totalResists} resists)
-                        </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        {ACHIEVEMENT_BADGES.map((b) => {
-                          const unlocked = streakState.badges.includes(b.id);
-                          return (
-                            <div
-                              key={b.id}
-                              style={unlocked ? { backgroundColor: activeMode.accent } : undefined}
-                              className={`px-2.5 py-1.5 rounded-xl border-2 border-[#18181B] flex items-center gap-2 text-xs ${
-                                unlocked ? 'font-extrabold' : 'bg-zinc-100 opacity-60 font-bold'
-                              }`}
-                            >
-                              <span className="text-base">{b.emoji}</span>
-                              <div className="min-w-0">
-                                <div className="truncate">{b.title}</div>
-                                <div className="text-[10px] text-zinc-700 truncate">{b.desc}</div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* 2 AM Danger Zone Toggle */}
+            {/* 730-Day Login Streak Treasure Map Pill */}
             <motion.button
               type="button"
               onClick={() => {
                 playPop();
-                setDangerZoneOverride(!isDangerZoneActive);
+                setShowStreakMapModal(true);
               }}
               whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
               whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              title="Toggle 2 AM Danger Zone Mode (auto-active 11 PM - 4 AM IST)"
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold cursor-pointer ${
-                isDangerZoneActive ? 'bg-rose-500 text-white' : 'bg-white text-[#18181B]'
-              }`}
-            >
-              <span>🌙 2 AM</span>
-            </motion.button>
-
-            {/* Indian Daily Soap Serial Mode Toggle */}
-            <motion.button
-              type="button"
-              onClick={() => {
-                playPop();
-                setSerialMode((s) => !s);
-              }}
-              whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-              whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-              style={serialMode ? { backgroundColor: activeMode.accent } : undefined}
-              title="Toggle Indian Daily Soap Dramatic Zoom Mode"
+              style={canClaimStreakToday ? { backgroundColor: activeMode.accent } : undefined}
+              title="730-Day (2-Year) Login Treasure Map & Merch Rewards"
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs font-extrabold text-[#18181B] cursor-pointer ${
-                serialMode ? '' : 'bg-white'
+                canClaimStreakToday ? '' : 'bg-white'
               }`}
             >
-              <span>🎬 Serial Mode</span>
+              <span>🔥 {streakState.streakDays}d</span>
+              {canClaimStreakToday && (
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              )}
             </motion.button>
 
             {/* Persistent Total Saved Trophy Pill */}
@@ -1434,25 +1349,9 @@ export default function App() {
             <IstClockBadge
               istSnapshot={istSnapshot}
               accent={activeMode.accent}
-              isDangerZoneActive={isDangerZoneActive}
             />
           </div>
         </header>
-
-        {/* 2 AM Danger Zone Auto-Lock Banner */}
-        <AnimatePresence>
-          {isDangerZoneActive && (
-            <DangerZoneBanner
-              isActive={isDangerZoneActive}
-              priceInInr={priceInInr}
-              istTimeLabel={istSnapshot.formatted12}
-              onDisableTest={() => {
-                playPop();
-                setDangerZoneOverride(false);
-              }}
-            />
-          )}
-        </AnimatePresence>
 
         {/* Split & Roast Challenge Banner */}
         <AnimatePresence>
@@ -1863,6 +1762,27 @@ export default function App() {
                 },
               },
               {
+                id: 'serial',
+                cat: 'pranks',
+                hot: true,
+                label: serialMode ? '🎬 Serial Mode: ON' : '🎬 Serial Mode: OFF',
+                bg: serialMode ? 'bg-amber-300 text-[#18181B]' : 'bg-white text-[#18181B]',
+                action: () => {
+                  playSerialDrama();
+                  const next = !serialMode;
+                  setSerialMode(next);
+                  if (next) {
+                    setActiveDrama({
+                      id: Date.now(),
+                      emoji: '🎬⚡',
+                      caption: '⚡ SERIAL MODE ACTIVATED! ⚡',
+                      subtext: '3× Dramatic Zoom & Plot Twists on costly items!',
+                    });
+                    setTimeout(() => setActiveDrama(null), 1550);
+                  }
+                },
+              },
+              {
                 id: 'delivery',
                 cat: 'pranks',
                 label: '🚚 Free Delivery Trap',
@@ -2165,11 +2085,10 @@ export default function App() {
               accent={activeMode.accent}
             />
 
-            {/* Live Impulse Guilt Meter (multi-factor score + 2 AM Danger Zone) */}
+            {/* Live Impulse Guilt Meter (multi-factor score) */}
             <div className="meltdown-target meltdown-guilt">
               <GuiltMeter
                 priceInInr={priceInInr}
-                isDangerZone={isDangerZoneActive}
                 modeId={activeMode.id}
                 itemName={itemName.trim()}
                 guiltOverride={activeEasterEgg?.guiltOverride || null}
@@ -2315,7 +2234,6 @@ export default function App() {
         priceInInr={priceInInr}
         accent={activeMode.accent}
         celebrateToken={walletCelebrateToken}
-        equippedHat={lootState.equippedHat}
       />
 
       {/* ML-Powered WorthIt AI Guide Chatbot (above Surprise Me & Chaos Mode) */}
@@ -2350,8 +2268,6 @@ export default function App() {
             accent={activeMode.accent}
             currency={currency}
             inrPerUsd={INR_PER_USD}
-            arcadeBoostActive={lootState.arcadeBoostActive}
-            onConsumeArcadeBoost={() => setLootState(consumeArcadeBoost())}
             onSaveMoney={(amt) => {
               handleGrantXp(100, 'play_arcade');
               handleSaveMoney(amt);
@@ -2753,19 +2669,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Daily Mystery Loot Box Modal */}
-      <AnimatePresence>
-        {showLootModal && (
-          <DailyLootModal
-            key="daily-loot-modal"
-            lootState={lootState}
-            onLootStateChange={setLootState}
-            accent={activeMode.accent}
-            onClose={() => setShowLootModal(false)}
-          />
-        )}
-      </AnimatePresence>
-
       {/* Arena & XP Hub Modal (Levels 1-100, Quests, Raid, 1v1 Duels, Referrals) */}
       <AnimatePresence>
         {showArenaModal && (
@@ -2809,6 +2712,19 @@ export default function App() {
               else if (prize.type === 'saved') handleSaveMoney(prize.amount);
             }}
             onClose={() => setShowLevelSpinModal(false)}
+          />
+        )}
+      </AnimatePresence>
+      {/* 730-Day (2-Year) Login Streak Treasure Map Modal */}
+      <AnimatePresence>
+        {showStreakMapModal && (
+          <StreakTreasureMapModal
+            key="streak-treasure-map-modal"
+            streakState={streakState}
+            onStreakChange={setStreakState}
+            onAwardXp={(xp) => handleGrantXp(xp)}
+            accent={activeMode.accent}
+            onClose={() => setShowStreakMapModal(false)}
           />
         )}
       </AnimatePresence>

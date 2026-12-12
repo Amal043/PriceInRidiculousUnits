@@ -136,7 +136,7 @@ function getSavedMonthlyIncomeInr() {
   return null;
 }
 
-export function computeGuilt(priceInInr, { itemName = '', isDangerZone = false } = {}) {
+export function computeGuilt(priceInInr, { itemName = '' } = {}) {
   if (priceInInr <= 0) {
     return { score: 0, tier: TIERS[0], factors: [] };
   }
@@ -184,14 +184,7 @@ export function computeGuilt(priceInInr, { itemName = '', isDangerZone = false }
     factors.push('🛍️ High-Impulse (+10)');
   }
 
-  // 4. Late-Night 2 AM Danger Zone (+12)
-  let nightDelta = 0;
-  if (isDangerZone) {
-    nightDelta = 12;
-    factors.push('🌙 2 AM Tax (+12)');
-  }
-
-  const score = Math.max(0, Math.min(100, Math.round(baseScore + incomeDelta + categoryDelta + nightDelta)));
+  const score = Math.max(0, Math.min(100, Math.round(baseScore + incomeDelta + categoryDelta)));
   const tier =
     score <= 20
       ? TIERS[0]
@@ -210,11 +203,10 @@ export function GuiltMeter({
   priceInInr,
   modeId,
   itemName,
-  isDangerZone = false,
   guiltOverride = null,
   onOpenCaptcha,
 }) {
-  const computed = computeGuilt(priceInInr, { itemName, isDangerZone });
+  const computed = computeGuilt(priceInInr, { itemName });
   const score = guiltOverride ? guiltOverride.score : computed.score;
   const barColor = guiltOverride ? guiltOverride.barColor : computed.tier.barColor;
   const badgeBg = guiltOverride ? guiltOverride.badgeBg : computed.tier.badgeBg;

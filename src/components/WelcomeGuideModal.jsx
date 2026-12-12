@@ -25,11 +25,11 @@ const GUIDE_STEPS = [
     emoji: '🎁',
     title: 'Multi-Factor Guilt, Dream Goals & Daily Loot',
     description:
-      'Watch the Impulse Guilt Meter score your purchase using Price Base, % of Monthly Income, Item Category & 🌙 2 AM Danger Zone—then build daily savings habits!',
+      'Watch the Impulse Guilt Meter score your purchase using Price Base, % of Monthly Income & Item Category—then climb the 730-Day Login Treasure Map!',
     items: [
       '🎯 Dream Goal Bar: Set a real target (e.g. Goa Trip) & fill it as you save',
       '🗓️ Daily Dilemma: 1-tap daily scenario with bonus savings',
-      '🎁 Daily Mystery Loot (Header): 7-day chest for Wallet Pet Hats, 🛡️ Shields & 2× Boost',
+      '🔥 730-Day Treasure Map (Header): Daily IST check-in for XP, T-Shirts & Pajamas!',
       '😇 Angel / 😈 Devil & 🤖 Need-It CAPTCHA inside the Guilt Meter',
     ],
     tip: 'Your bottom-left Wallet Pet tracks your mouse, reacts to prices, and wears unlocked hats!',

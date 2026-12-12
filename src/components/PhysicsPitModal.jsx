@@ -10,8 +10,6 @@ export function PhysicsPitModal({
   accent,
   currency = 'INR',
   inrPerUsd = 84,
-  arcadeBoostActive = false,
-  onConsumeArcadeBoost,
   onSaveMoney,
   onClose,
 }) {
@@ -104,13 +102,7 @@ export function PhysicsPitModal({
         setGameOver(true);
         playVictory();
         if (g.savedInr > 0 && onSaveMoney) {
-          const finalAward = arcadeBoostActive ? g.savedInr * 2 : g.savedInr;
-          if (arcadeBoostActive) {
-            g.savedInr = finalAward;
-            setSavedInr(finalAward);
-            onConsumeArcadeBoost?.();
-          }
-          onSaveMoney(finalAward);
+          onSaveMoney(g.savedInr);
         }
       }
     }, 1000);
