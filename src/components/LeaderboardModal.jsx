@@ -683,10 +683,10 @@ export function LeaderboardModal({
                   </div>
                 </div>
 
-                {/* Fruit-Crush Arcade Gaming Strip */}
+                {/* Play & Save Gaming Strip */}
                 <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
                   <span>
-                    🎮 Fruit-Crush Saved:{' '}
+                    🎮 Play &amp; Save Total:{' '}
                     <span className="text-emerald-700 font-black">
                       {formatMoney(arcadeStats?.totalArcadeSavedInr || 0)}
                     </span>
@@ -867,7 +867,7 @@ export function LeaderboardModal({
                       : 'text-zinc-500 hover:bg-zinc-100'
                   }`}
                 >
-                  🎮 Fruit-Crush Savers
+                  🎮 Play &amp; Save Savers
                 </button>
               </div>
 
@@ -883,7 +883,7 @@ export function LeaderboardModal({
                   if (isLoadingBoard) {
                     return (
                       <div className="py-8 text-center text-sm font-extrabold text-zinc-600 animate-pulse">
-                        Loading Fruit-Crush Savers...
+                        Loading Play &amp; Save Savers...
                       </div>
                     );
                   }
@@ -893,11 +893,11 @@ export function LeaderboardModal({
                       <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm p-6 text-center space-y-2">
                         <div className="text-4xl">🎮</div>
                         <div className="text-base font-black text-[#18181B]">
-                          No Fruit-Crush Scores Yet!
+                          No Play &amp; Save Scores Yet!
                         </div>
                         <p className="text-xs font-bold text-zinc-600">
                           Click &ldquo;Play &amp; Save 🎮&rdquo; on any unit card, slash flying
-                          impulses for 15s, and claim the #1 Arcade Saver spot!
+                          impulses for 15s, and claim the #1 Play &amp; Save spot!
                         </p>
                       </div>
                     );
@@ -912,7 +912,7 @@ export function LeaderboardModal({
                           </div>
                           <div className="text-xs font-bold text-zinc-600">
                             {arcadeRankIdx === 0
-                              ? '👑 #1 Fruit-Crush Saver!'
+                              ? '👑 #1 Play & Save Champion!'
                               : `Save ${formatMoney(
                                   Math.max(
                                     0,

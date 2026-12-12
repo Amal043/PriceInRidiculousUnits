@@ -28,6 +28,7 @@ import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
 import { IstClockBadge } from './components/IstClockBadge';
 import { KidneyRateBadge } from './components/KidneyRateBadge';
 import { LifeCostConverter } from './components/LifeCostConverter';
+import { PhysicsPitModal } from './components/PhysicsPitModal';
 import { RunawaySurpriseButton } from './components/RunawaySurpriseButton';
 import { SerialModeEffect } from './components/SerialModeEffect';
 import { SkinSwitcher } from './components/SkinSwitcher';
@@ -98,9 +99,6 @@ const NeedItCaptchaModal = lazy(() =>
 );
 const PaydaySniperModal = lazy(() =>
   import('./components/PaydaySniperModal').then((m) => ({ default: m.PaydaySniperModal }))
-);
-const PhysicsPitModal = lazy(() =>
-  import('./components/PhysicsPitModal').then((m) => ({ default: m.PhysicsPitModal }))
 );
 const PolygraphModal = lazy(() =>
   import('./components/PolygraphModal').then((m) => ({ default: m.PolygraphModal }))
@@ -2069,110 +2067,6 @@ export default function App() {
           </>
         )}
 
-        {/* Separate Gaming Section: Fruit-Crush Arcade Hub */}
-        <section className="rounded-3xl bg-white border-2 border-[#18181B] shadow-brutal p-4 sm:p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5">
-              <div
-                style={{ backgroundColor: activeMode.accent }}
-                className="w-10 h-10 rounded-2xl border-2 border-[#18181B] shadow-brutal-sm flex items-center justify-center text-xl shrink-0"
-              >
-                🎮
-              </div>
-              <div>
-                <h2 className="text-base sm:text-lg font-black text-[#18181B] leading-tight">
-                  Fruit-Crush Gaming Hub
-                </h2>
-                <p className="text-xs font-bold text-zinc-600">
-                  Play &amp; Save scores are tracked separately here &amp; on the Arcade Leaderboard.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <motion.button
-                type="button"
-                onClick={() => {
-                  const firstUnit = activeMode?.units?.[0];
-                  if (firstUnit) {
-                    handleOpenPit(firstUnit, Math.max(1, Math.round(priceInInr / firstUnit.priceInInr)));
-                  }
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-                style={{ backgroundColor: activeMode.accent }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
-              >
-                <span>▶ Play Fruit-Crush</span>
-              </motion.button>
-              <motion.button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  openProfileModal('leaderboard', 'arcade');
-                }}
-                whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FEF08A] border-2 border-[#18181B] shadow-brutal-sm text-xs font-black text-[#18181B] cursor-pointer"
-              >
-                <Trophy className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Arcade Leaderboard</span>
-              </motion.button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
-              <div className="text-[10px] font-black uppercase text-zinc-500">Arcade Saved</div>
-              <div className="text-base sm:text-lg font-black text-emerald-700 mt-0.5">
-                {currency === 'USD'
-                  ? `$${((arcadeStats?.totalArcadeSavedInr || 0) / INR_PER_USD).toFixed(1)}`
-                  : `₹${Math.round(arcadeStats?.totalArcadeSavedInr || 0).toLocaleString('en-IN')}`}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
-              <div className="text-[10px] font-black uppercase text-zinc-500">Best 15s Round</div>
-              <div className="text-base sm:text-lg font-black text-[#18181B] mt-0.5">
-                {currency === 'USD'
-                  ? `$${((arcadeStats?.bestRoundSavedInr || 0) / INR_PER_USD).toFixed(1)}`
-                  : `₹${Math.round(arcadeStats?.bestRoundSavedInr || 0).toLocaleString('en-IN')}`}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
-              <div className="text-[10px] font-black uppercase text-zinc-500">Max Combo</div>
-              <div className="text-base sm:text-lg font-black text-[#18181B] mt-0.5">
-                ⚡ x{arcadeStats?.bestCombo || 1}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[#FAFAFA] border-2 border-[#18181B] p-3 text-center">
-              <div className="text-[10px] font-black uppercase text-zinc-500">Rounds Played</div>
-              <div className="text-base sm:text-lg font-black text-[#18181B] mt-0.5">
-                🎯 {arcadeStats?.gamesPlayed || 0}
-              </div>
-            </div>
-          </div>
-
-          {arcadeStats?.recentRuns?.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-black uppercase text-zinc-500 mr-1">
-                Recent Runs:
-              </span>
-              {arcadeStats.recentRuns.slice(0, 4).map((run) => (
-                <span
-                  key={run.id}
-                  className="px-2.5 py-1 rounded-full bg-[#FAFAFA] border border-[#18181B] text-[11px] font-bold text-[#18181B]"
-                >
-                  {run.unitEmoji}{' '}
-                  {currency === 'USD'
-                    ? `$${(run.savedInr / INR_PER_USD).toFixed(1)}`
-                    : `₹${Math.round(run.savedInr).toLocaleString('en-IN')}`}{' '}
-                  (x{run.bestCombo})
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
-
         {/* Phase 14: Live India Impulse Feed & Broke-O-Meter */}
         <IndiaImpulseFeed
           itemName={itemName}
@@ -2266,7 +2160,15 @@ export default function App() {
       />
 
       {/* Modals */}
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 pointer-events-none">
+            <div className="px-4 py-2.5 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal text-xs font-black text-[#18181B] animate-pulse">
+              Loading...
+            </div>
+          </div>
+        }
+      >
       <AnimatePresence>
         {pitTarget && (
           <PhysicsPitModal

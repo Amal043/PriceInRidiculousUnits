@@ -575,7 +575,7 @@ export function PhysicsPitModal({
                           whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FEF08A] border-2 border-[#18181B] shadow-brutal-sm font-extrabold text-xs sm:text-sm text-[#18181B]"
                         >
-                          <span>🏆 Arcade Board</span>
+                          <span>🏆 Play &amp; Save Board</span>
                         </motion.button>
                       )}
                       <motion.button
