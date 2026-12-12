@@ -21,6 +21,7 @@ import { CoolingVaultModal, getCoolingVaultItems } from './components/CoolingVau
 import { DailyDilemmaCard } from './components/DailyDilemmaCard';
 import { DreamGoalBar } from './components/DreamGoalBar';
 import { EconomyTicker } from './components/EconomyTicker';
+import { FunToolsMenu } from './components/FunToolsMenu';
 import { GravityMeltdown } from './components/GravityMeltdown';
 import { GuiltMeter } from './components/GuiltMeter';
 import { IndiaImpulseFeed } from './components/IndiaImpulseFeed';
@@ -355,8 +356,6 @@ export default function App() {
       return false;
     }
   });
-  const [funToolsTab, setFunToolsTab] = useState('all'); // 'all' | 'games' | 'pranks'
-
   // Arena & XP Hub (Levels 1-100, Quests, Raid, 1v1 Duels, Referrals)
   const [xpProfile, setXpProfile] = useState(() => loadXpProfile());
   const [questState, setQuestState] = useState(() => loadDailyQuests());
@@ -935,6 +934,165 @@ export default function App() {
 
   const currencySymbol = currency === 'INR' ? '₹' : '$';
 
+  const funToolsList = [
+    {
+      id: 'squad',
+      cat: 'pranks',
+      label: '🏠 Hostel Squad',
+      action: () => {
+        playPop();
+        setShowSquadModal(true);
+      },
+    },
+    {
+      id: 'roulette',
+      cat: 'games',
+      label: '🎡 Friend Roulette',
+      action: () => {
+        playPop();
+        setShowRouletteModal(true);
+      },
+    },
+    {
+      id: 'mugshot',
+      cat: 'pranks',
+      label: '📸 Crime Mugshot',
+      action: () => {
+        playPop();
+        setShowMugshotModal(true);
+      },
+    },
+    {
+      id: 'brokedate',
+      cat: 'games',
+      label: '📅 Broke Date',
+      action: () => {
+        playPop();
+        setShowBrokeDateModal(true);
+      },
+    },
+    {
+      id: 'delivery',
+      cat: 'pranks',
+      label: '🚚 Free Delivery Trap',
+      action: () => {
+        playPop();
+        setShowDeliveryTrapModal(true);
+      },
+    },
+    {
+      id: 'serial',
+      cat: 'pranks',
+      label: serialMode ? '🎬 Serial Mode: ON' : '🎬 Serial Mode: OFF',
+      action: () => {
+        playSerialDrama();
+        const next = !serialMode;
+        setSerialMode(next);
+        if (next) {
+          setActiveDrama({
+            id: Date.now(),
+            emoji: '🎬⚡',
+            caption: '⚡ SERIAL MODE ACTIVATED! ⚡',
+            subtext: '3× Dramatic Zoom & Plot Twists on costly items!',
+          });
+          setTimeout(() => setActiveDrama(null), 1550);
+        }
+      },
+    },
+    {
+      id: 'polygraph',
+      cat: 'games',
+      label: '🫀 Lie Detector',
+      action: () => {
+        playPop();
+        setShowPolygraphModal(true);
+      },
+    },
+    {
+      id: 'seesaw',
+      cat: 'pranks',
+      label: '⚖️ Need-It Seesaw',
+      action: () => {
+        playPop();
+        setShowSeesawModal(true);
+      },
+    },
+    {
+      id: 'kundali',
+      cat: 'pranks',
+      label: '🪐 Impulse Kundali',
+      action: () => {
+        playPop();
+        setShowKundaliModal(true);
+      },
+    },
+    {
+      id: 'mathlock',
+      cat: 'games',
+      label: '🧮 Math Lock',
+      action: () => {
+        playPop();
+        setShowMathLockModal(true);
+      },
+    },
+    {
+      id: 'fakeupdate',
+      cat: 'pranks',
+      label: '💻 Buy Anyway (Update)',
+      action: () => {
+        stopRingtone();
+        playErrorBuzz();
+        setShowFakeUpdate(true);
+      },
+    },
+    {
+      id: 'wrapped',
+      cat: 'games',
+      label: '📊 Regret Wrapped',
+      action: () => {
+        playChime();
+        setShowWrappedModal(true);
+      },
+    },
+    {
+      id: 'breakup',
+      cat: 'pranks',
+      label: '💔 Breakup Letter',
+      action: () => {
+        playPop();
+        setShowBreakupModal(true);
+      },
+    },
+    {
+      id: 'vault',
+      cat: 'games',
+      label: `🤝 24h Vault${vaultCount > 0 ? ` (${vaultCount})` : ''}`,
+      action: () => {
+        playPop();
+        setShowVaultModal(true);
+      },
+    },
+    {
+      id: 'sniper',
+      cat: 'games',
+      label: '🎯 Payday Sniper',
+      action: () => {
+        playZap();
+        setShowPaydayModal(true);
+      },
+    },
+    {
+      id: 'poll',
+      cat: 'pranks',
+      label: '🆚 Group Poll',
+      action: () => {
+        playZap();
+        setInitialPollId(null);
+        setShowPollModal(true);
+      },
+    },
+  ];
+
   return (
     <motion.div
       animate={meltdownShake ? { x: [0, -8, 8, -6, 6, 0] } : { x: 0 }}
@@ -1350,6 +1508,14 @@ export default function App() {
               istSnapshot={istSnapshot}
               accent={activeMode.accent}
             />
+
+            {/* Top-Right Fun Tools & Chaos Menu (3-dots on mobile, dropdown on desktop) */}
+            <FunToolsMenu
+              tools={funToolsList}
+              streakDays={streakState.streakDays}
+              accent={activeMode.accent}
+              onOpenStreakMap={() => setShowStreakMapModal(true)}
+            />
           </div>
         </header>
 
@@ -1692,280 +1858,6 @@ export default function App() {
           inrPerUsd={INR_PER_USD}
           onSaveMoney={handleSaveMoney}
         />
-
-        {/* Standalone Neo-Brutalist Workshop: Fun Tools & Chaos Traps */}
-        <section className="mt-6">
-          {(() => {
-            const tools = [
-              {
-                id: 'squad',
-                cat: 'pranks',
-                hot: true,
-                label: '🏠 Hostel Squad',
-                bg: '',
-                useAccent: true,
-                action: () => {
-                  playPop();
-                  setShowSquadModal(true);
-                },
-              },
-              {
-                id: 'polygraph',
-                cat: 'games',
-                hot: true,
-                label: '🫀 Lie Detector',
-                bg: 'bg-emerald-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowPolygraphModal(true);
-                },
-              },
-              {
-                id: 'seesaw',
-                cat: 'pranks',
-                hot: true,
-                label: '⚖️ Need-It Seesaw',
-                bg: 'bg-emerald-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowSeesawModal(true);
-                },
-              },
-              {
-                id: 'roulette',
-                cat: 'games',
-                label: '🎡 Friend Roulette',
-                bg: 'bg-amber-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowRouletteModal(true);
-                },
-              },
-              {
-                id: 'mugshot',
-                cat: 'pranks',
-                label: '📸 Crime Mugshot',
-                bg: 'bg-sky-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowMugshotModal(true);
-                },
-              },
-              {
-                id: 'brokedate',
-                cat: 'games',
-                label: '📅 Broke Date',
-                bg: 'bg-emerald-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowBrokeDateModal(true);
-                },
-              },
-              {
-                id: 'serial',
-                cat: 'pranks',
-                hot: true,
-                label: serialMode ? '🎬 Serial Mode: ON' : '🎬 Serial Mode: OFF',
-                bg: serialMode ? 'bg-amber-300 text-[#18181B]' : 'bg-white text-[#18181B]',
-                action: () => {
-                  playSerialDrama();
-                  const next = !serialMode;
-                  setSerialMode(next);
-                  if (next) {
-                    setActiveDrama({
-                      id: Date.now(),
-                      emoji: '🎬⚡',
-                      caption: '⚡ SERIAL MODE ACTIVATED! ⚡',
-                      subtext: '3× Dramatic Zoom & Plot Twists on costly items!',
-                    });
-                    setTimeout(() => setActiveDrama(null), 1550);
-                  }
-                },
-              },
-              {
-                id: 'delivery',
-                cat: 'pranks',
-                label: '🚚 Free Delivery Trap',
-                bg: 'bg-amber-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowDeliveryTrapModal(true);
-                },
-              },
-              {
-                id: 'kundali',
-                cat: 'pranks',
-                label: '🪐 Impulse Kundali',
-                bg: 'bg-rose-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowKundaliModal(true);
-                },
-              },
-              {
-                id: 'mathlock',
-                cat: 'games',
-                label: '🧮 Math Lock',
-                bg: 'bg-sky-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowMathLockModal(true);
-                },
-              },
-              {
-                id: 'fakeupdate',
-                cat: 'pranks',
-                label: '💻 Buy Anyway (Update)',
-                bg: 'bg-rose-500 text-white',
-                action: () => {
-                  stopRingtone();
-                  playErrorBuzz();
-                  setShowFakeUpdate(true);
-                },
-              },
-              {
-                id: 'wrapped',
-                cat: 'games',
-                label: '📊 Regret Wrapped',
-                bg: 'bg-white text-[#18181B]',
-                action: () => {
-                  playChime();
-                  setShowWrappedModal(true);
-                },
-              },
-              {
-                id: 'breakup',
-                cat: 'pranks',
-                label: '💔 Breakup Letter',
-                bg: 'bg-rose-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowBreakupModal(true);
-                },
-              },
-              {
-                id: 'vault',
-                cat: 'games',
-                label: `🤝 24h Vault${vaultCount > 0 ? ` (${vaultCount})` : ''}`,
-                bg: 'bg-sky-200 text-[#18181B]',
-                action: () => {
-                  playPop();
-                  setShowVaultModal(true);
-                },
-              },
-              {
-                id: 'sniper',
-                cat: 'games',
-                label: '🎯 Payday Sniper',
-                bg: 'bg-amber-200 text-[#18181B]',
-                action: () => {
-                  playZap();
-                  setShowPaydayModal(true);
-                },
-              },
-              {
-                id: 'poll',
-                cat: 'pranks',
-                label: '🆚 Group Poll',
-                bg: 'bg-white text-[#18181B]',
-                action: () => {
-                  playZap();
-                  setInitialPollId(null);
-                  setShowPollModal(true);
-                },
-              },
-            ];
-
-            const visibleTools =
-              funToolsTab === 'all' ? tools : tools.filter((t) => t.cat === funToolsTab);
-
-            return (
-              <div className="rounded-3xl fun-tools-deck border-2 border-[#18181B] px-4 py-4 sm:px-6 sm:py-5 space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div
-                    style={{ backgroundColor: activeMode.accent }}
-                    className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[#18181B] border-2 border-[#18181B] text-[11px] sm:text-xs font-black tracking-wider uppercase shadow-brutal-sm"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-[#18181B] animate-pulse" />
-                    <span>⚡ FUN TOOLS &amp; CHAOS TRAPS</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-                    <div className="inline-flex flex-wrap justify-center p-0.5 rounded-2xl sm:rounded-full bg-white border-2 border-[#18181B] gap-0.5 max-w-full">
-                      {[
-                        { id: 'all', label: '🔥 All (15)' },
-                        { id: 'games', label: '🎮 Games & Reality' },
-                        { id: 'pranks', label: '🧪 Pranks & Social' },
-                      ].map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => {
-                            playSwitch();
-                            setFunToolsTab(tab.id);
-                          }}
-                          style={
-                            funToolsTab === tab.id ? { backgroundColor: activeMode.accent } : undefined
-                          }
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-black cursor-pointer transition-colors ${
-                            funToolsTab === tab.id ? 'border border-[#18181B]' : 'text-zinc-600'
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <motion.button
-                      type="button"
-                      onClick={() => {
-                        const pick = tools[Math.floor(Math.random() * tools.length)];
-                        playShuffle();
-                        pick.action();
-                      }}
-                      whileHover={{ y: -1 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="px-3 py-1 rounded-full bg-[#18181B] text-white border-2 border-[#18181B] shadow-brutal-sm text-[11px] font-black cursor-pointer"
-                    >
-                      🎲 Spin Random
-                    </motion.button>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-2.5">
-                  {visibleTools.map((tool, idx) => (
-                    <motion.button
-                      key={`${funToolsTab}-${tool.id}`}
-                      type="button"
-                      onClick={tool.action}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        delay: Math.min(0.28, idx * 0.02),
-                        type: 'spring',
-                        stiffness: 380,
-                        damping: 24,
-                      }}
-                      whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                      whileTap={{ scale: 0.96 }}
-                      style={tool.useAccent ? { backgroundColor: activeMode.accent } : undefined}
-                      className={`relative px-3 sm:px-3.5 py-2 rounded-xl border-2 border-[#18181B] shadow-brutal-sm text-xs font-black cursor-pointer ${
-                        tool.useAccent ? 'text-[#18181B]' : tool.bg
-                      }`}
-                    >
-                      {tool.label}
-                      {tool.hot && (
-                        <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black">
-                          HOT
-                        </span>
-                      )}
-                    </motion.button>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-        </section>
 
         {/* Mode Switcher (Animated Segmented Pills) + Add Custom Unit Button */}
         <section className="mt-8 flex flex-col items-center meltdown-target meltdown-modes">

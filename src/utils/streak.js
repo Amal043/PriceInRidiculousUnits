@@ -15,10 +15,18 @@ export const STREAK_ROADMAP = [
   {
     days: 1,
     emoji: '🌱',
-    title: 'Day 1 Check-In',
-    reward: '+100 XP',
+    title: 'Day 1 Check-In (2 Fun Tools)',
+    reward: '+100 XP • 2 Tools',
     xp: 100,
-    desc: 'Your 730-day anti-impulse journey begins!',
+    desc: 'Unlocks Hostel Squad & Friend Roulette!',
+  },
+  {
+    days: 3,
+    emoji: '🧰',
+    title: '3-Day Streak (5 Fun Tools)',
+    reward: '+250 XP • 5 Tools',
+    xp: 250,
+    desc: 'Unlocks Crime Mugshot, Broke Date & Free Delivery Trap!',
   },
   {
     days: 5,
@@ -27,6 +35,14 @@ export const STREAK_ROADMAP = [
     reward: '+500 Bonus XP',
     xp: 500,
     desc: '5 straight days without ghosting your wallet.',
+  },
+  {
+    days: 7,
+    emoji: '🔓',
+    title: '7-Day Master (ALL 16 Tools!)',
+    reward: '+800 XP • All 16 Tools',
+    xp: 800,
+    desc: 'Unlocks EVERY Fun Tool & Chaos Trap on WorthIt?!',
   },
   {
     days: 15,

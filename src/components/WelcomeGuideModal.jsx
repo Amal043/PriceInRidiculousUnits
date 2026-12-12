@@ -51,18 +51,18 @@ const GUIDE_STEPS = [
   },
   {
     id: 3,
-    badge: 'STEP 4 • 15 FUN TOOLS & CHAOS',
+    badge: 'STEP 4 • TOP-RIGHT FUN TOOLS',
     emoji: '🧰',
-    title: 'Explore All 15 Fun Tools & Chaos Traps',
+    title: 'Unlock All 16 Fun Tools & Chaos Traps',
     description:
-      'Use the 3-tab Fun Tools Workshop (🔥 All, 🎮 Games & Reality, 🧪 Pranks & Social) or hit 🎲 Spin Random for instant chaos!',
+      'Open the Top-Right Fun Tools Menu (⋮ on Mobile / ⚡ Fun Tools ▾ on Desktop)! Keep your daily IST login streak to unlock more tools:',
     items: [
-      '🏠 Hostel Squad (4-letter rooms), 🎡 Friend Roulette, 📸 Crime Mugshot, 📅 Broke Date',
-      '🚚 Free Delivery Trap, 🪐 Impulse Kundali, ⚖️ Need-It Seesaw, 🧮 Math Lock',
-      '🫀 Lie Detector (3s hold), 💔 Breakup Letter, 🤝 24h Vault (2× bonus!), 🎯 Payday Sniper',
-      '🆚 Live Group Poll (?poll= link), 💻 Buy Anyway (Fake Update) & 📊 Regret Wrapped',
+      '🌱 Day 1: 🏠 Hostel Squad (4-letter rooms) & 🎡 Friend Roulette unlocked',
+      '🧰 Day 3 Streak: Unlocks 📸 Crime Mugshot, 📅 Broke Date & 🚚 Free Delivery Trap',
+      '🔓 Day 7 Streak: Unlocks ALL 16 (🎬 Serial Mode, ⚖️ Seesaw, 🫀 Lie Detector, 💔 Breakup, 🤝 24h Vault, 🎯 Payday Sniper, 🆚 Poll & more!)',
+      '🏆 Arena & XP Hub (⚡ Lv.X in Header): Levels 1–100, Daily Quests, Global Raid, 1v1 Duels & Referrals',
     ],
-    tip: 'Toggle 🎬 Serial Mode in the header for Indian daily-soap zoom & lightning on costly items!',
+    tip: 'Click 🔥 Xd in the header anytime to open your 730-Day Login Treasure Map!',
   },
   {
     id: 4,

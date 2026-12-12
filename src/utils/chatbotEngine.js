@@ -250,17 +250,21 @@ const INTENTS = [
   },
   {
     id: 'fun_tools',
-    keywords: ['fun tools', 'spin random', 'kundali', 'seesaw', 'math lock', 'free delivery', 'captcha', 'mugshot', 'roulette', 'broke date', 'buy anyway', 'fake update'],
+    keywords: ['fun tools', 'unlock fun tools', 'spin random', 'kundali', 'seesaw', 'math lock', 'free delivery', 'captcha', 'mugshot', 'roulette', 'broke date', 'buy anyway', 'fake update', 'three dots'],
     samples: [
+      'how do fun tools unlock',
+      'where are fun tools chaos traps',
       'fun tools tabs spin random',
       'free delivery trap kundali seesaw math lock',
       'crime mugshot friend roulette broke date',
       'buy anyway windows update',
     ],
     reply: () =>
-      `🧰 **15 Fun Tools & Chaos Traps (3 Tabs + 🎲 Spin Random):**\n\n` +
-      `Filter by **🔥 All**, **🎮 Games & Reality**, or **🧪 Pranks & Social**—or hit **🎲 Spin Random**!\n` +
-      `Includes: **🏠 Hostel Squad**, **🫀 Lie Detector**, **⚖️ Need-It Seesaw**, **🎡 Friend Roulette**, **📸 Crime Mugshot**, **📅 Broke Date**, **🚚 Free Delivery Trap**, **🪐 Impulse Kundali**, **🧮 Math Lock**, **💻 Buy Anyway (Update)**, **📊 Regret Wrapped**, **💔 Breakup Letter**, **🤝 24h Vault**, **🎯 Payday Sniper**, and **🆚 Group Poll**!`,
+      `🧰 **Top-Right Fun Tools & Chaos Menu (\`⋮\` on Mobile / \`⚡ Fun Tools ▾\` on Desktop):**\n\n` +
+      `• **Streak Unlock Progression:**\n` +
+      `  • **Day 1:** **2 tools** unlocked (**🏠 Hostel Squad**, **🎡 Friend Roulette**)\n` +
+      `  • **Day 3 Streak:** **5 tools** unlocked (+ **📸 Crime Mugshot**, **📅 Broke Date**, **🚚 Free Delivery Trap**)\n` +
+      `  • **Day 7 Streak:** **ALL 16 tools** unlock (including **🎬 Serial Mode**, **⚖️ Seesaw**, **🫀 Lie Detector**, **💔 Breakup Letter**, **🤝 24h Vault**, **🎯 Payday Sniper**, **🆚 Group Poll**, **🪐 Kundali**, **🧮 Math Lock**, **💻 Fake Update**, **📊 Regret Wrapped**)!`,
   },
   {
     id: 'guilt_life_1995',

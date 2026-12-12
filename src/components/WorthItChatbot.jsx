@@ -2,16 +2,23 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bot, Send, X } from 'lucide-react';
 import { getChatbotReply } from '../utils/chatbotEngine';
-import { playPop } from '../utils/sound';
+import { playChime, playPop } from '../utils/sound';
 
 const QUICK_PROMPTS = [
   '🎮 How to Play?',
-  '🏠 How do Hostel Squads work?',
-  '🧰 Which Fun Tool is the funniest?',
-  '🏙️ Roast my city\'s spending',
+  '🔓 Unlock Fun Tools',
+  '🗺️ 730-Day Map',
+  '🏆 Arena & XP',
   '😈 10-Stage Boss',
   '🥚 Easter Eggs',
   '🔥 Roast My Cart',
+];
+
+const STARTER_CARDS = [
+  { emoji: '🎮', title: 'How to Play?', prompt: '🎮 How to Play?' },
+  { emoji: '🔓', title: 'Unlock Fun Tools', prompt: 'How do Fun Tools unlock?' },
+  { emoji: '🗺️', title: '730-Day Map', prompt: '730 day login streak treasure map' },
+  { emoji: '🔥', title: 'Roast My Cart!', prompt: 'Roast my cart!' },
 ];
 
 function renderFormattedText(text) {
@@ -113,11 +120,15 @@ export function WorthItChatbot({ accent, context }) {
                   <Bot className="w-4 h-4 stroke-[2.5] text-[#18181B]" />
                 </div>
                 <div>
-                  <div className="text-sm font-black text-[#18181B] leading-none">
-                    WorthIt AI Guide
+                  <div className="text-sm font-black text-[#18181B] leading-none flex items-center gap-1.5">
+                    <span>WorthIt AI Guide</span>
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-300 border border-[#18181B] text-[9px] font-black">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 animate-ping" />
+                      ONLINE
+                    </span>
                   </div>
                   <div className="text-[10px] font-extrabold text-[#18181B]/75 mt-0.5">
-                    Knows every game, secret &amp; roast
+                    Ask anything — games, streaks, XP &amp; roasts
                   </div>
                 </div>
               </div>
@@ -137,8 +148,11 @@ export function WorthItChatbot({ accent, context }) {
               className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-white"
             >
               {messages.map((msg) => (
-                <div
+                <motion.div
                   key={msg.id}
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.18 }}
                   className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
@@ -151,13 +165,46 @@ export function WorthItChatbot({ accent, context }) {
                   >
                     {renderFormattedText(msg.text)}
                   </div>
-                </div>
+                </motion.div>
               ))}
+
+              {/* Inviting 2x2 Starter Cards on first open */}
+              {messages.length === 1 && !isThinking && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 }}
+                  className="pt-1 space-y-1.5"
+                >
+                  <div className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                    ✨ Tap to start chatting:
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {STARTER_CARDS.map((card) => (
+                      <motion.button
+                        key={card.title}
+                        type="button"
+                        onClick={() => sendMessage(card.prompt)}
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.96 }}
+                        className="p-2 rounded-xl bg-[#FAFAFA] hover:bg-amber-50 border-2 border-[#18181B] shadow-brutal-sm text-left cursor-pointer"
+                      >
+                        <div className="text-lg leading-none">{card.emoji}</div>
+                        <div className="text-[11px] font-black text-[#18181B] mt-1">
+                          {card.title}
+                        </div>
+                      </motion.button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
 
               {isThinking && (
                 <div className="flex justify-start">
-                  <div className="rounded-2xl border-2 border-[#18181B] bg-[#FAFAFA] px-3 py-2 text-xs font-extrabold text-zinc-500 animate-pulse">
-                    Thinking...
+                  <div className="rounded-2xl border-2 border-[#18181B] bg-[#FAFAFA] px-3 py-2 text-xs font-extrabold text-zinc-500 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 animate-bounce [animation-delay:0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 animate-bounce [animation-delay:0.3s]" />
                   </div>
                 </div>
               )}
@@ -207,7 +254,8 @@ export function WorthItChatbot({ accent, context }) {
       <motion.button
         type="button"
         onClick={() => {
-          playPop();
+          if (!isOpen) playChime();
+          else playPop();
           setIsOpen((o) => !o);
         }}
         whileHover={{ scale: 1.05, y: -2, boxShadow: '5px 5px 0px #18181B' }}
