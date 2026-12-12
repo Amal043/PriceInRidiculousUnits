@@ -10,8 +10,17 @@ const QUICK_MINI_BUYS = [
   { name: 'Late-Night Burger', priceInr: 450, emoji: '🍔' },
 ];
 
-export function CartBuilderStrip({ currency, inrPerUsd, accent, onApplyCart }) {
-  const [expanded, setExpanded] = useState(false);
+export function CartBuilderStrip({
+  currency,
+  inrPerUsd,
+  accent,
+  onApplyCart,
+  externalExpanded,
+  hideTrigger = false,
+  onCartCountChange,
+}) {
+  const [internalExpanded, setInternalExpanded] = useState(false);
+  const expanded = typeof externalExpanded === 'boolean' ? externalExpanded : internalExpanded;
   const [cartItems, setCartItems] = useState([]);
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
@@ -41,6 +50,7 @@ export function CartBuilderStrip({ currency, inrPerUsd, accent, onApplyCart }) {
     playPop();
     const next = [...cartItems, { id: `c-${Date.now()}-${Math.random()}`, ...preset }];
     setCartItems(next);
+    onCartCountChange?.(next.length, next.reduce((s, i) => s + i.priceInr, 0));
     syncToHero(next);
   };
 
@@ -57,6 +67,7 @@ export function CartBuilderStrip({ currency, inrPerUsd, accent, onApplyCart }) {
     setCartItems(next);
     setNewName('');
     setNewPrice('');
+    onCartCountChange?.(next.length, next.reduce((s, i) => s + i.priceInr, 0));
     syncToHero(next);
   };
 
@@ -64,42 +75,51 @@ export function CartBuilderStrip({ currency, inrPerUsd, accent, onApplyCart }) {
     playPop();
     const next = cartItems.filter((i) => i.id !== id);
     setCartItems(next);
+    onCartCountChange?.(next.length, next.reduce((s, i) => s + i.priceInr, 0));
     if (next.length > 0) syncToHero(next);
   };
 
   const totalInr = cartItems.reduce((s, i) => s + i.priceInr, 0);
 
   return (
-    <section className="mt-4">
-      <div className="rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm overflow-hidden">
-        <button
-          type="button"
-          onClick={() => {
-            playWhoosh();
-            setExpanded((v) => !v);
-          }}
-          className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-zinc-50 transition-colors"
-        >
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#18181B]">
-            <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
-            <span>
-              🛒 Stack Multiple &ldquo;Harmless&rdquo; Buys (Snowball Cart)
-              {cartItems.length > 0 && (
-                <span
-                  style={{ backgroundColor: accent }}
-                  className="ml-2 px-2 py-0.5 rounded-full border border-[#18181B] text-[11px] font-black"
-                >
-                  {cartItems.length} items • {formatMoney(totalInr)}
-                </span>
-              )}
-            </span>
-          </div>
-          {expanded ? (
-            <ChevronUp className="w-4 h-4 stroke-[2.5] shrink-0" />
-          ) : (
-            <ChevronDown className="w-4 h-4 stroke-[2.5] shrink-0" />
-          )}
-        </button>
+    <section className={hideTrigger ? (expanded ? 'mb-3 text-left' : '') : 'mt-4'}>
+      <div
+        className={
+          hideTrigger && !expanded
+            ? ''
+            : 'rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal-sm overflow-hidden'
+        }
+      >
+        {!hideTrigger && (
+          <button
+            type="button"
+            onClick={() => {
+              playWhoosh();
+              setInternalExpanded((v) => !v);
+            }}
+            className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-zinc-50 transition-colors"
+          >
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#18181B]">
+              <ShoppingCart className="w-4 h-4 stroke-[2.5] shrink-0" />
+              <span>
+                🛒 Stack Multiple &ldquo;Harmless&rdquo; Buys (Snowball Cart)
+                {cartItems.length > 0 && (
+                  <span
+                    style={{ backgroundColor: accent }}
+                    className="ml-2 px-2 py-0.5 rounded-full border border-[#18181B] text-[11px] font-black"
+                  >
+                    {cartItems.length} items • {formatMoney(totalInr)}
+                  </span>
+                )}
+              </span>
+            </div>
+            {expanded ? (
+              <ChevronUp className="w-4 h-4 stroke-[2.5] shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 stroke-[2.5] shrink-0" />
+            )}
+          </button>
+        )}
 
         <AnimatePresence>
           {expanded && (
@@ -108,7 +128,7 @@ export function CartBuilderStrip({ currency, inrPerUsd, accent, onApplyCart }) {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.22 }}
-              className="border-t-2 border-[#18181B] bg-[#FAFAFA] px-4 py-3 space-y-3 overflow-hidden"
+              className={`${hideTrigger ? '' : 'border-t-2 border-[#18181B] '}bg-[#FAFAFA] px-4 py-3 space-y-3 overflow-hidden`}
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-black text-zinc-500 mr-1">Quick Add:</span>

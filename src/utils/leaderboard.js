@@ -138,7 +138,9 @@ export async function updateUserProfile({ avatar, profilePic, bio }) {
 }
 
 export async function registerUser({
+  fullName = '',
   username,
+  email = '',
   password,
   avatar,
   profilePic = null,
@@ -146,8 +148,13 @@ export async function registerUser({
   referredBy = null,
 }) {
   const cleanName = username.trim();
+  const cleanFullName = fullName.trim().slice(0, 40);
+  const cleanEmail = email.trim().toLowerCase().slice(0, 100);
   if (!cleanName || cleanName.length < 2) {
     return { error: 'Username must be at least 2 characters.' };
+  }
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+    return { error: 'Please enter a valid recovery email address.' };
   }
   if (!password || password.length < 4) {
     return { error: 'Password must be at least 4 characters.' };
@@ -158,7 +165,9 @@ export async function registerUser({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        fullName: cleanFullName,
         username: cleanName,
+        email: cleanEmail,
         password,
         avatar,
         profilePic,
@@ -186,7 +195,9 @@ export async function registerUser({
 
   const newUser = {
     id: `user-${Date.now()}`,
+    fullName: cleanFullName,
     username: cleanName,
+    email: cleanEmail,
     password,
     avatar: avatar || '😎',
     profilePic: profilePic || null,
@@ -196,7 +207,9 @@ export async function registerUser({
   writeJson(USERS_KEY, [...users, newUser]);
   const session = {
     id: newUser.id,
+    fullName: newUser.fullName,
     username: newUser.username,
+    maskedEmail: cleanEmail ? `${cleanEmail.slice(0, 2)}***@${cleanEmail.split('@')[1]}` : null,
     avatar: newUser.avatar,
     profilePic: newUser.profilePic,
     bio: newUser.bio,
@@ -228,14 +241,27 @@ export async function loginUser({ username, password }) {
 
   const users = readJson(USERS_KEY, []);
   const found = users.find(
-    (u) => u.username.toLowerCase() === cleanName.toLowerCase() && u.password === password
+    (u) =>
+      (u.username.toLowerCase() === cleanName.toLowerCase() ||
+        (u.email && u.email.toLowerCase() === cleanName.toLowerCase())) &&
+      u.password === password
   );
 
   if (!found) {
-    return { error: 'Invalid username or password.' };
+    return { error: 'Invalid credentials.' };
   }
 
-  const session = { id: found.id, username: found.username, avatar: found.avatar };
+  const session = {
+    id: found.id,
+    fullName: found.fullName || '',
+    username: found.username,
+    maskedEmail: found.email
+      ? `${found.email.slice(0, 2)}***@${found.email.split('@')[1]}`
+      : null,
+    avatar: found.avatar,
+    profilePic: found.profilePic || null,
+    bio: found.bio || '',
+  };
   writeJson(SESSION_KEY, session);
   return { user: session };
 }

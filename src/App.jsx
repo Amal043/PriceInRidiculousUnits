@@ -271,7 +271,6 @@ export default function App() {
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const [showBattleModal, setShowBattleModal] = useState(false);
-  const [showSavedPopover, setShowSavedPopover] = useState(false);
 
   // Persistent Total Money Saved (in INR base)
   const [totalSavedInr, setTotalSavedInr] = useState(() => {
@@ -284,6 +283,8 @@ export default function App() {
   });
 
   // Leaderboard & Auth state
+  const [showCartStacker, setShowCartStacker] = useState(false);
+  const [cartStackSummary, setCartStackSummary] = useState({ count: 0, totalInr: 0 });
   const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
   const [pendingScore, setPendingScore] = useState(null);
   const [arcadeStats, setArcadeStats] = useState(() => getLocalArcadeStats());
@@ -925,12 +926,6 @@ export default function App() {
     }
   };
 
-  const handleResetSaved = () => {
-    playPop();
-    setTotalSavedInr(0);
-    setShowSavedPopover(false);
-  };
-
   const handleTriggerMeltdown = () => {
     playAlarm();
     playErrorBuzz();
@@ -943,11 +938,6 @@ export default function App() {
     playVictory();
     setIsCollapsed(false);
   };
-
-  const formattedTotalSaved =
-    currency === 'INR'
-      ? `₹${Math.round(totalSavedInr).toLocaleString('en-IN')}`
-      : `$${Math.round(totalSavedInr / INR_PER_USD).toLocaleString('en-IN')}`;
 
   const currencySymbol = currency === 'INR' ? '₹' : '$';
 
@@ -1405,47 +1395,6 @@ export default function App() {
             </motion.button>
 
             {/* Persistent Total Saved Trophy Pill */}
-            {totalSavedInr > 0 && (
-              <div className="relative">
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    playPop();
-                    setShowSavedPopover((s) => !s);
-                  }}
-                  initial={{ scale: 0.85, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  whileHover={{ y: -2, boxShadow: '4px 4px 0px #18181B' }}
-                  whileTap={{ x: 2, y: 2, boxShadow: '1px 1px 0px #18181B' }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-full bg-emerald-300 border-2 border-[#18181B] shadow-brutal-sm text-xs sm:text-sm font-extrabold text-[#18181B] cursor-pointer"
-                >
-                  <span>🛡️ Saved {formattedTotalSaved}</span>
-                </motion.button>
-
-                <AnimatePresence>
-                  {showSavedPopover && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                      className="fixed left-4 right-4 top-20 sm:top-auto sm:left-auto sm:absolute sm:right-0 sm:mt-2 sm:w-48 rounded-2xl bg-white border-2 border-[#18181B] shadow-brutal p-3 z-50"
-                    >
-                      <p className="text-[11px] font-bold text-zinc-600 mb-2">
-                        Total impulse money rescued across Battle &amp; Arcade modes.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleResetSaved}
-                        className="w-full py-1.5 px-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 border-2 border-[#18181B] text-xs font-extrabold text-[#18181B] cursor-pointer"
-                      >
-                        Reset Saved Counter
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
             {/* Logged-in Profile / Trophy Pill */}
             <motion.button
               type="button"
@@ -1627,28 +1576,71 @@ export default function App() {
           >
             <div className="max-w-3xl mx-auto text-center">
               {/* Optional Item Name Input + Shopping Link Paster */}
-              <div className="inline-flex items-center gap-2 bg-white border-2 border-[#18181B] rounded-full px-4 py-1.5 shadow-brutal-sm mb-2 w-full max-w-md">
-                <ShoppingBag className="w-4 h-4 text-zinc-600 shrink-0" />
-                <input
-                  type="text"
-                  value={itemName}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const extracted = extractProductFromUrl(val);
-                    if (extracted) {
-                      playPop();
-                      setItemName(extracted);
-                      setExtractedLinkToast(true);
-                      setTimeout(() => setExtractedLinkToast(false), 2600);
-                    } else {
-                      setItemName(val);
-                    }
-                    setActiveChipId(null);
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mb-2.5 w-full max-w-2xl mx-auto">
+                <div className="inline-flex items-center gap-2 bg-white border-2 border-[#18181B] rounded-full px-4 py-1.5 shadow-brutal-sm w-full sm:flex-1">
+                  <ShoppingBag className="w-4 h-4 text-zinc-600 shrink-0" />
+                  <input
+                    type="text"
+                    value={itemName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const extracted = extractProductFromUrl(val);
+                      if (extracted) {
+                        playPop();
+                        setItemName(extracted);
+                        setExtractedLinkToast(true);
+                        setTimeout(() => setExtractedLinkToast(false), 2600);
+                      } else {
+                        setItemName(val);
+                      }
+                      setActiveChipId(null);
+                    }}
+                    placeholder="Item or paste Amazon / Flipkart / Myntra link..."
+                    className="w-full bg-transparent text-xs sm:text-sm font-bold text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
+                  />
+                </div>
+
+                <motion.button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setShowCartStacker((v) => !v);
                   }}
-                  placeholder="Item or paste Amazon / Flipkart / Myntra link..."
-                  className="w-full bg-transparent text-xs sm:text-sm font-bold text-[#18181B] placeholder:text-zinc-400 focus:outline-none"
-                />
+                  whileHover={{ y: -1, boxShadow: '4px 4px 0px #18181B' }}
+                  whileTap={{ x: 1, y: 1, boxShadow: '1px 1px 0px #18181B' }}
+                  className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-[#18181B] shadow-brutal-sm text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer shrink-0 w-full sm:w-auto ${
+                    showCartStacker ? 'bg-[#18181B] text-white' : 'bg-white text-[#18181B]'
+                  }`}
+                >
+                  <span>🛒 Stack Multiple</span>
+                  {cartStackSummary.count > 0 && (
+                    <span
+                      style={{ backgroundColor: activeMode.accent }}
+                      className="px-1.5 py-0.5 rounded-full border border-[#18181B] text-[10px] font-black text-[#18181B]"
+                    >
+                      {cartStackSummary.count}
+                    </span>
+                  )}
+                </motion.button>
               </div>
+
+              <CartBuilderStrip
+                currency={currency}
+                inrPerUsd={INR_PER_USD}
+                accent={activeMode.accent}
+                externalExpanded={showCartStacker}
+                hideTrigger
+                onCartCountChange={(count, totalInr) => setCartStackSummary({ count, totalInr })}
+                onApplyCart={(label, totalInr) => {
+                  setItemName(label);
+                  setActiveChipId(null);
+                  setPriceInput(
+                    currency === 'INR'
+                      ? String(Math.round(totalInr))
+                      : String(Math.max(1, Math.round(totalInr / INR_PER_USD)))
+                  );
+                }}
+              />
 
               {extractedLinkToast && (
                 <div className="mb-2">
@@ -1838,27 +1830,12 @@ export default function App() {
           </motion.div>
         </section>
 
-        {/* Dream Goal Bar + Harmless Cart Builder + Daily Dilemma */}
+        {/* Dream Goal Bar + Daily Dilemma */}
         <DreamGoalBar
           totalSavedInr={totalSavedInr}
           currency={currency}
           inrPerUsd={INR_PER_USD}
           accent={activeMode.accent}
-        />
-
-        <CartBuilderStrip
-          currency={currency}
-          inrPerUsd={INR_PER_USD}
-          accent={activeMode.accent}
-          onApplyCart={(label, totalInr) => {
-            setItemName(label);
-            setActiveChipId(null);
-            setPriceInput(
-              currency === 'INR'
-                ? String(Math.round(totalInr))
-                : String(Math.max(1, Math.round(totalInr / INR_PER_USD)))
-            );
-          }}
         />
 
         <DailyDilemmaCard

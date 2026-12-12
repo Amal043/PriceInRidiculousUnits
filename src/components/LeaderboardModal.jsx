@@ -58,8 +58,11 @@ export function LeaderboardModal({
   const [boardCategory, setBoardCategory] = useState(initialBoardMode); // 'speedrun' | 'arcade'
   const [boardTab, setBoardTab] = useState('all'); // 'all' | 'daily'
   const [authTab, setAuthTab] = useState('register'); // 'register' | 'login'
+  const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [avatar, setAvatar] = useState('😎');
   const [profilePic, setProfilePic] = useState(null);
   const [bio, setBio] = useState('');
@@ -159,7 +162,9 @@ export function LeaderboardModal({
     const res =
       authTab === 'register'
         ? await registerUser({
+            fullName,
             username,
+            email,
             password,
             avatar,
             profilePic,
@@ -513,38 +518,93 @@ export function LeaderboardModal({
                   </div>
                 )}
 
+                {authTab === 'register' && (
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={fullName}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        setError('');
+                      }}
+                      placeholder="e.g. Amal Srivastava"
+                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#18181B] bg-white font-bold text-sm focus:outline-none"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
-                    Username
+                    {authTab === 'register' ? 'Username *' : 'Username or Recovery Email'}
                   </label>
                   <input
                     type="text"
-                    maxLength={24}
+                    maxLength={100}
                     value={username}
                     onChange={(e) => {
                       setUsername(e.target.value);
                       setError('');
                     }}
-                    placeholder="e.g. ImpulseKing"
+                    placeholder={
+                      authTab === 'register' ? 'e.g. ImpulseKing' : 'Username or your@email.com'
+                    }
                     className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#18181B] bg-white font-bold text-sm focus:outline-none"
                   />
                 </div>
 
+                {authTab === 'register' && (
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
+                      Recovery Email (Optional — keeps your account safe if lost)
+                    </label>
+                    <input
+                      type="email"
+                      maxLength={100}
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setError('');
+                      }}
+                      placeholder="e.g. you@gmail.com (optional)"
+                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#18181B] bg-white font-bold text-sm focus:outline-none"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-extrabold uppercase tracking-wider text-zinc-600 mb-1">
-                    Password
+                    Password *
                   </label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setError('');
-                    }}
-                    placeholder="At least 4 characters"
-                    className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#18181B] bg-white font-bold text-sm focus:outline-none"
-                  />
+                  <div className="flex items-center rounded-xl border-2 border-[#18181B] bg-white pr-2">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setError('');
+                      }}
+                      placeholder="At least 4 characters"
+                      className="w-full px-3.5 py-2.5 bg-transparent font-bold text-sm focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="px-2 py-1 text-[11px] font-black text-zinc-600 hover:text-[#18181B] cursor-pointer shrink-0"
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
                 </div>
+
+                {authTab === 'login' && (
+                  <p className="text-[11px] font-bold text-zinc-600">
+                    💡 Forgot your username? You can sign in using the optional recovery email you linked at signup.
+                  </p>
+                )}
 
                 {authTab === 'register' && (
                   <div>
@@ -622,9 +682,15 @@ export function LeaderboardModal({
                         </span>
                       </div>
                       <div className="text-xs font-extrabold text-zinc-600 mt-0.5">
+                        {currentUser.fullName ? `${currentUser.fullName} • ` : ''}
                         {milestone.title}
                         {userLocation?.city ? ` • 📍 ${userLocation.city}` : ''}
                       </div>
+                      {currentUser.maskedEmail && (
+                        <div className="text-[11px] font-bold text-emerald-700 mt-0.5">
+                          🛡️ Recovery linked: {currentUser.maskedEmail}
+                        </div>
+                      )}
                       {currentUser.bio && (
                         <p className="text-xs font-bold text-zinc-700 italic mt-1 break-words">
                           &ldquo;{currentUser.bio}&rdquo;
